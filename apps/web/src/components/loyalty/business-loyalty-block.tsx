@@ -14,15 +14,18 @@ import type { LoyaltyDetail, LoyaltyPublicSummary } from "@/types/loyalty";
 export function BusinessLoyaltyBlock({
   businessId,
   businessSlug,
+  isAuthenticated,
 }: {
   businessId: string;
   businessSlug: string;
+  isAuthenticated: boolean;
 }) {
   const [status, setStatus] = useState<"loading" | "member" | "public" | "none">(
     "loading",
   );
   const [detail, setDetail] = useState<LoyaltyDetail | null>(null);
   const [summary, setSummary] = useState<LoyaltyPublicSummary | null>(null);
+  const [hasActiveSession, setHasActiveSession] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -32,8 +35,10 @@ export function BusinessLoyaltyBlock({
         setStatus("none");
         return;
       }
-      const { data } = await createClient().auth.getSession();
-      const token = data.session?.access_token;
+      const token = isAuthenticated
+        ? (await createClient().auth.getSession()).data.session?.access_token
+        : undefined;
+      setHasActiveSession(Boolean(token));
 
       if (token) {
         try {
@@ -66,7 +71,7 @@ export function BusinessLoyaltyBlock({
         setStatus("none");
       }
     })();
-  }, [businessId, reloadKey]);
+  }, [businessId, isAuthenticated, reloadKey]);
 
   if (status === "loading" || status === "none") return null;
 
@@ -135,7 +140,7 @@ export function BusinessLoyaltyBlock({
           <LoyaltyVisitButton
             businessId={businessId}
             businessSlug={businessSlug}
-            isAuthenticated
+            isAuthenticated={hasActiveSession}
             onValidated={() => setTimeout(() => setReloadKey((k) => k + 1), 0)}
           />
         </div>
@@ -147,7 +152,7 @@ export function BusinessLoyaltyBlock({
           <LoyaltyVisitButton
             businessId={businessId}
             businessSlug={businessSlug}
-            isAuthenticated={false}
+            isAuthenticated={hasActiveSession}
           />
         </div>
       )}

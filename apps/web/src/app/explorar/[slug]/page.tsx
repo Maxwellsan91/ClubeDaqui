@@ -524,6 +524,7 @@ export default async function BusinessPage({
                 <BusinessLoyaltyBlock
                   businessId={business.id}
                   businessSlug={slug}
+                  isAuthenticated={isAuthenticated}
                 />
               </div>
             ) : null}

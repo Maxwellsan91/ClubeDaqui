@@ -300,6 +300,14 @@ serena memories check
 
 ## Diário
 
+### 2026-10-13 — Visibilidade do registo de visita
+
+- A ficha do estabelecimento agora passa o estado de autenticação obtido no
+  servidor ao bloco de fidelização. O bloco só consulta os dados pessoais do
+  programa quando a sessão SSR confirma autenticação, evitando que a sessão
+  do browser mostre a ação de registar visita a visitantes.
+- Validação: revisão do fluxo e `git diff --check`; não foram executados testes.
+
 ### 2026-09-23 — Integração direta InvoiceXpress implementada localmente
 
 - Decidido não instalar a aplicação InvoiceXpress by Kapta para evitar emissão
