@@ -16,9 +16,8 @@ import { z } from "zod";
 import type { AuthenticatedRequest } from "../members/member-auth.guard.js";
 import { SupabaseService } from "../../infrastructure/supabase/supabase.service.js";
 import { AdminAuthGuard } from "./admin-auth.guard.js";
+import { MEMBERSHIP_PRICE_EUR } from "../../common/membership-price.js";
 import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe.js";
-
-const MEMBERSHIP_PRICE_EUR = 24;
 
 const userStatusSchema = z
   .object({
@@ -844,7 +843,7 @@ export class AdminController {
         validated: 0,
         cancelled: 0,
       };
-      // Commission per validated referral = rate% × membership price (24€)
+      // Commission per validated referral = rate% × membership price
       const validatedCommission =
         Math.round(rf.validated * MEMBERSHIP_PRICE_EUR * rate) / 100;
       const pendingCommission =

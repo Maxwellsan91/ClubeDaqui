@@ -9,12 +9,11 @@ import {
 import { ConfigService } from "@nestjs/config";
 import Stripe from "stripe";
 
+import { MEMBERSHIP_PRICE_CENTS } from "../../common/membership-price.js";
 import type { Environment } from "../../config/environment.js";
 import { SupabaseService } from "../../infrastructure/supabase/supabase.service.js";
 import type { AuthenticatedRequest } from "../members/member-auth.guard.js";
 import { InvoicingService } from "../invoicing/invoicing.service.js";
-
-const MEMBERSHIP_PRICE_CENTS = 5900;
 
 @Injectable()
 export class PaymentsService {

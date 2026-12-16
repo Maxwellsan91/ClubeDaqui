@@ -409,7 +409,7 @@ export default function InfluencerDetailPage() {
         <div className="border-cream-100 border-b px-5 py-4">
           <h2 className="font-semibold text-olive-900">Pagamentos mês a mês</h2>
           <p className="mt-0.5 text-xs text-olive-500">
-            Comissão de {data.commissionRate}% por adesão · preço base 24 € ·
+            Comissão de {data.commissionRate}% por adesão · preço base 59 € ·
             carência 15 dias
           </p>
         </div>

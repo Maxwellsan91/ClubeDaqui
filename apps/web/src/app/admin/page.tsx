@@ -167,7 +167,7 @@ export default function AdminDashboard() {
         {
           label: "Receita estimada",
           value: fmtEur(stats.estimatedRevenue),
-          sub: `${fmt(stats.totalMembers)} membros × 24€/ano`,
+          sub: `${fmt(stats.totalMembers)} membros × 59 €/ano`,
           accent: "gold" as const,
           icon: (
             <svg

@@ -12,6 +12,7 @@ import {
   UsePipes,
 } from "@nestjs/common";
 import { z } from "zod";
+import { MEMBERSHIP_PRICE_EUR } from "../../common/membership-price.js";
 import { SupabaseService } from "../../infrastructure/supabase/supabase.service.js";
 import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe.js";
 import {
@@ -283,7 +284,7 @@ export class MembersController {
 
     const now = new Date().toISOString();
     const rate = Number(inf.commission_rate);
-    const PRICE = 24; // preço base da adesão em €
+    const PRICE = MEMBERSHIP_PRICE_EUR;
 
     // Agrupar por mês de validates_at
     const monthMap = new Map<

@@ -2013,3 +2013,13 @@ SUPABASE_SERVICE_ROLE_KEY=<service_role_key do painel Supabase>
   A página agora pergunta se a pessoa ainda não tem adesão e encaminha para
   `/clube` com a chamada “Faça a sua adesão ao Clube agora.”
 - Prettier, ESLint direcionado, typecheck Web e `git diff --check` passaram.
+
+
+### 2026-12-16 — Preço de 59 € no cálculo das comissões
+
+- As comissões de influenciadores (administração e área do influenciador) e a
+  receita estimada do painel usavam 24 €; passam a usar 59 €.
+- O preço fica numa só constante, `apps/api/src/common/membership-price.ts`,
+  partilhada com os pagamentos. Textos do painel de administração atualizados.
+- Pendente: as referências continuam a ser validadas apenas pelo prazo de 15
+  dias, sem confirmar o pagamento da adesão.
