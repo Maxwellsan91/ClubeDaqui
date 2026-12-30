@@ -267,8 +267,9 @@ serena memories check
 
 ### Mobile (Expo)
 
-4. Executar `pod install` localmente e compilar o development build iOS para
-   testar mapas nativos e fluxo de resgate no simulador.
+4. ~~Compilar o development build iOS e abri-lo no simulador~~ — concluído em
+   2026-12-30. Falta testar login, resgate e mapa; o mapa pede Google Maps
+   (`PROVIDER_GOOGLE`), mas o pod `react-native-maps/Google` não está instalado.
 5. Configurar variáveis de ambiente no EAS (`preview` e `production`) e obter
    os SHA-1 Android para restringir a chave Google Maps.
 6. Commit das alterações mobile pendentes (ver git status).
@@ -299,6 +300,189 @@ serena memories check
     criar a migration de importação validada.
 
 ## Diário
+
+### 2026-12-30 — Dois pontos no gráfico de poupança
+
+- O gráfico do Início (`components/savings-chart.tsx`) mostra na mesma barra a
+  poupança e o valor da adesão, cada um com a sua etiqueta. A escala deixa espaço
+  depois da adesão, para a poupança a poder ultrapassar.
+- Substitui a etiqueta com a percentagem das entradas anteriores.
+- Nenhum commit foi feito.
+
+### 2026-12-30 — Legenda do gráfico de poupança
+
+- No Início, o texto debaixo da barra deu lugar a uma legenda: "A sua poupança" e
+  "Valor da adesão". A média dos membros e o potencial, que o Prime mostra, só
+  entram quando a API devolver esses valores (`potentialSavings` vem a `null`).
+- Nenhum commit foi feito.
+
+### 2026-12-30 — Pré-visualização enquanto os dados carregam
+
+- Cada ecrã da app mobile mostra a sua forma com um brilho dourado
+  (`components/skeletons.tsx`, `components/ui/skeleton.tsx`) em vez de um fundo
+  vazio. Ao mudar a disposição de um ecrã, atualizar também a sua forma.
+- As imagens dos parceiros surgem gradualmente e a abertura da app usa a
+  fotografia da marca. O mapa ficou como estava.
+- Sem brilho com "Reduzir movimento" ativo (por testar).
+- Nenhum commit foi feito.
+
+### 2026-12-30 — Poupança animada na app mobile
+
+- No Início, o valor conta desde zero, a barra enche e uma etiqueta com a
+  percentagem recuperada da adesão acompanha a ponta. Nas Poupanças, animam o
+  total e as barras por categoria.
+- A animação (`lib/use-grow.ts`) repete ao abrir o ecrã e não corre com "Reduzir
+  movimento" ativo no iPhone.
+- Nenhum commit foi feito.
+
+### 2026-12-30 — Favoritos, disponibilidade e Conta na app mobile
+
+- Ideias vindas da análise do Prime Gourmet, com o design do Clube Daqui.
+- Favoritos (`lib/favorites.ts`): guardados no telemóvel, como no site. A tabela
+  `favorites` existe na base de dados, mas ainda não é usada.
+- Explorar: filtros combináveis "Favoritos", "Disponível agora" e "Com benefício".
+  O horário vem de um pedido por parceiro com benefício; incluir `schedule` em
+  `/api/benefits` antes de o número de parceiros crescer.
+- Conta: cartão de membro, atalho para Poupanças e `dados.tsx` (nome e telefone
+  editáveis; email e NIF só de leitura). A ficha aberta a partir daqui usa
+  `(conta)/visita/[slug]`, para "Voltar" regressar às Poupanças.
+- Ficha: secção "Como usar" (`components/how-to-use.tsx`).
+- Depende de dados ou decisões: distância (só 3 de 45 parceiros têm coordenadas),
+  imagens reais, contacto de apoio, notificações e renovação na app.
+- Por testar: guardar dados pessoais e a lista de "Disponível agora" com
+  resultados.
+- Nenhum commit foi feito.
+
+### 2026-12-30 — Ficha do parceiro redesenhada na app mobile
+
+- O benefício é agora um talão (`components/benefit-ticket.tsx`) com
+  disponibilidade em tempo real, dias válidos, horário, reserva, utilizações por
+  adesão e condições recolhidas. A lógica está em `lib/benefit-schedule.ts` e usa
+  a hora de Lisboa, tal como a API.
+- Novos blocos: Selos Daqui (`components/loyalty-card.tsx`, só leitura, com os
+  selos do membro quando há sessão) e atalhos de direções, telefone, Instagram e
+  site (`components/quick-actions.tsx`).
+- A ficha passou para `app/(tabs)/(explorar,inicio)/explorar/[slug].tsx`, para um
+  link direto abrir no separador Explorar.
+- Dados a corrigir: em A Adega e A Tasca do Bronze as condições dizem "de quarta a
+  domingo", mas as regras aceitam todos os dias e terça a domingo.
+- Nenhum commit foi feito.
+
+### 2026-12-30 — Menu sempre visível na app mobile
+
+- Cada separador tem agora a sua pilha de ecrãs, em
+  `apps/mobile/app/(tabs)/(explorar,inicio,conta)`. A ficha, o login e o registo
+  são partilhados, por isso o menu fica visível e "Voltar" regressa ao separador
+  de origem. Poupanças vive em `(inicio)` e a validação do parceiro em `(conta)`.
+- Início e Conta mostram o login no próprio separador (`components/sign-in.tsx`),
+  em vez de redirecionar. O login aberto na ficha regressa a ela.
+- O endereço do Início passou a ser `/inicio`; `/` é só o ecrã de boas-vindas, o
+  único sem menu.
+- Por testar: regresso à ficha depois de um login real.
+- Nenhum commit foi feito.
+
+### 2026-12-30 — Imagens de parceiros e benefícios compactos na app mobile
+
+- Página inicial: topo e cartão de poupança mais baixos; benefícios em grelha de
+  três colunas (até 6), com filtro por categoria (`components/benefit-grid.tsx`).
+- `lib/place-image.ts` usa `imageUrl` quando existe; até lá, as mesmas
+  fotografias do Unsplash que a web, identificadas como ilustrativas. Usadas na
+  página inicial, no Explorar, na ficha e nas Poupanças.
+- As fotografias reais definem-se em Admin > Parceiros, campo da imagem.
+- Nenhum commit foi feito.
+
+### 2026-12-30 — Poupanças e avaliações na app mobile
+
+- Referência: print do ecrã "Economias" do Prime Gourmet. Novo ecrã
+  `apps/mobile/app/poupancas.tsx`, aberto a partir da área de membro: total,
+  poupança por categoria, histórico por mês e registo de poupanças em falta.
+- A categoria vem de `/api/businesses`, porque `/api/me/redemptions` devolve
+  sempre "Gastronomia".
+- Avaliação de visitas com estrelas e comentário (`ReviewVisit`), publicada após
+  aprovação. A ficha mostra as avaliações publicadas, quando existirem.
+- Precisam de alterações na API: estrelas dadas em cada visita (só há
+  `hasReview`), média de poupança dos membros e poupança potencial (`null`).
+- Por testar: envio de uma avaliação e ficha com avaliações publicadas.
+- Nenhum commit foi feito.
+
+### 2026-12-30 — Visual da app mobile com a marca
+
+- Fotografia hero da web (criada para o projeto) e logótipos copiados para
+  `apps/mobile/assets`. A fotografia aparece no ecrã inicial e na área de
+  membro, nunca na ficha de um parceiro, para não passar por fotografia sua.
+- Ecrã inicial em página inteira com o título da web. Área de membro com
+  saudação sobre a fotografia e um só cartão de poupança e contagens.
+- Explorar em lista com ícone por categoria, etiqueta "Benefício do Clube" e
+  filtro "Com benefício", a partir de `/api/benefits`.
+- Ficha com cabeçalho escuro e botão do benefício fixo em baixo; o código gerado
+  ocupa esse lugar.
+- Novos componentes: `Logo`, `PhotoBanner`, `Icon`, `LightStatusBar`.
+- Nenhum commit foi feito.
+
+### 2026-12-30 — Design system da app mobile
+
+- Tokens em `apps/mobile/lib/theme.ts` (cores, letras, espaços, cantos e
+  altura mínima de toque) e componentes em `apps/mobile/components/ui`: `Text`,
+  `Button`, `Card`, `Chip`, `TextField`, `Screen`, `LoadingScreen` e `Message`.
+- Regra: os ecrãs usam estes componentes e os nomes das cores, nunca valores
+  hexadecimais. Um botão principal dourado por ecrã.
+- Cores e letras iguais às da web: Cormorant Garamond nos títulos e DM Sans no
+  resto. Modo claro e escuro seguem o telemóvel. Os pares de texto e fundo têm
+  contraste mínimo de 4,8:1.
+- Aplicado a todos os ecrãs exceto o Mapa, adiado. O ecrã inicial tem texto novo
+  e envia membros com sessão para a sua área.
+- `expo-font` declarado na app: sem isso, o Expo ligava a versão 14 da raiz em
+  vez da 57. `pod install` executado; só mudou o caminho do módulo.
+- Validação: typecheck, build iOS e ecrãs em claro e escuro no simulador.
+  Nenhum commit foi feito.
+
+### 2026-12-30 — Dashboard do membro na app mobile
+
+- O separador Início mostra saudação, validade da adesão, poupança acumulada,
+  progresso face ao valor pago, benefícios usados/disponíveis, carrossel de
+  benefícios e últimas cinco poupanças. Usa `/api/me/summary`,
+  `/api/me/redemptions` e `/api/benefits`.
+- Utilizações sem valor registado mostram um formulário para guardar a poupança
+  (`components/record-savings.tsx`). Falta testá-lo com uma utilização real.
+- A Conta deixou de arredondar valores: 59,90 € aparecia como 60 €. A API define
+  59 €; confirmar no Stripe o preço cobrado atualmente.
+- Fora deste passo: poupança por categoria (a API devolve sempre
+  "Gastronomia"), avaliações, Selos Daqui e área de influencer.
+- Validação: typecheck e dashboard com sessão real no iPhone 18 Pro simulado.
+  Nenhum commit foi feito.
+
+### 2026-12-30 — Explorar e ficha do parceiro na app mobile
+
+- Explorar passou a ter pesquisa sem distinção de acentos, filtros por
+  categoria, atualização ao puxar, estados vazio/erro e preço; os três parceiros
+  fictícios de fallback foram removidos.
+- Explorar e as fichas abrem sem login, como na web. Início, Conta, Mapa e o
+  resgate continuam a exigir sessão; o login regressa à ficha de origem.
+- Ficha com telefone, preço, condições, validade do código e mensagens em
+  português quando o resgate é recusado. A fotografia aparece quando existir
+  `imageUrl`; nenhum dos 45 parceiros tem fotografia.
+- Adicionados ícones à barra inferior (`expo-symbols`, já incluído pelo Expo
+  Router) e preenchido o ícone iOS, que estava em branco.
+- Validação: typecheck, build iOS e navegação sem sessão no iPhone 17 simulado.
+  Por validar com conta: login, regresso à ficha e resgate. Mapa adiado por
+  decisão do Maxwell. Nenhum commit foi feito.
+
+### 2026-12-30 — App iOS a correr no simulador
+
+- Xcode 27.3 validado; o workspace `apps/mobile/ios` compila para o simulador
+  (iPhone 18 Pro, iOS 27.3).
+- Corrigido o erro de arranque `viewManagersMetadata of null`: o Metro
+  carregava `expo-modules-core` do Expo 54 na raiz do monorepo em vez da versão
+  57 da app. `metro.config.js` fixa agora React, React Native e Expo na app.
+- `apps/mobile/.env` aponta para `https://clube-daqui-api.vercel.app`; o alias
+  antigo responde 404.
+- Projeto nativo iOS atualizado para "Clube Daqui", `pt.clubedaqui.app` e
+  esquema `clubedaqui`. Target e ficheiros mantêm o nome `ClubeRibatejo`. O
+  projeto nativo Android ainda usa a marca e o package antigos.
+- Validação: typecheck mobile, build iOS, arranque com
+  `npx expo start --dev-client` e ficha `/explorar/a-adega` com dados reais.
+- Por validar: login, resgate, mapa e iPhone físico (falta escolher a equipa de
+  assinatura no Xcode). Nenhum commit foi feito.
 
 ### 2026-10-13 — Visibilidade do registo de visita
 

@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Clube Ribatejo</string>
+	<string>Clube Daqui</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -27,14 +27,14 @@
 		<dict>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>cluberibatejo</string>
-				<string>pt.cluberibatejo.app</string>
+				<string>clubedaqui</string>
+				<string>pt.clubedaqui.app</string>
 			</array>
 		</dict>
 		<dict>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>exp+clube-ribatejo</string>
+				<string>exp+clube-daqui</string>
 			</array>
 		</dict>
 	</array>
@@ -68,7 +68,7 @@
 	<key>NSLocationAlwaysUsageDescription</key>
 	<string>Allow $(PRODUCT_NAME) to access your location</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Permita ao Clube Ribatejo mostrar parceiros perto de si.</string>
+	<string>Permita ao Clube Daqui mostrar parceiros perto de si.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>Allow $(PRODUCT_NAME) to detect your current motion activity</string>
 	<key>NSUserActivityTypes</key>

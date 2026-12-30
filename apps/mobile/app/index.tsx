@@ -1,52 +1,70 @@
-import { Link } from "expo-router";
-import { StyleSheet, Text, View } from "react-native";
+import { Redirect, router } from "expo-router";
+import { StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  Button,
+  LightStatusBar,
+  LoadingScreen,
+  Logo,
+  PhotoBanner,
+  Text,
+} from "../components/ui";
+import { useAuth } from "../lib/auth";
+import { space } from "../lib/theme";
 
-export default function HomeScreen() {
+export default function WelcomeScreen() {
+  const { session, loading } = useAuth();
+  const insets = useSafeAreaInsets();
+  if (loading) return <LoadingScreen />;
+  if (session)
+    return (
+      <>
+        <LoadingScreen />
+        <Redirect href="/(tabs)/(inicio)/inicio" />
+      </>
+    );
   return (
-    <View style={styles.container}>
-      <Text style={styles.eyebrow}>CLUBE DAQUI</Text>
-      <Text style={styles.title}>Descubra o que é nosso.</Text>
-      <Text style={styles.body}>
-        A app mobile está pronta para receber a experiência de descoberta,
-        benefícios e poupanças do Clube.
-      </Text>
-      <Link href="/explorar" style={styles.button}>
-        Começar a explorar
-      </Link>
-    </View>
+    <PhotoBanner
+      style={[
+        styles.screen,
+        {
+          paddingTop: insets.top + space.lg,
+          paddingBottom: insets.bottom + space.lg,
+        },
+      ]}
+    >
+      <LightStatusBar />
+      <Logo onPhoto />
+      <View style={styles.content}>
+        <Text variant="display" color="onInverse">
+          O melhor daqui, mais perto de si.
+        </Text>
+        <Text color="onInverseMuted">
+          Restaurantes, alojamentos e experiências do Ribatejo, com benefícios
+          para membros.
+        </Text>
+        <View style={styles.actions}>
+          <Button
+            title="Explorar parceiros"
+            onPress={() => router.push("/(tabs)/(explorar)/explorar")}
+          />
+          <Button
+            title="Entrar"
+            variant="onPhoto"
+            onPress={() => router.push("/(tabs)/(conta)/conta")}
+          />
+        </View>
+      </View>
+    </PhotoBanner>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
-    justifyContent: "center",
-    padding: 28,
-    backgroundColor: "#f7f4ed",
+    justifyContent: "space-between",
+    paddingHorizontal: space.xl,
   },
-  eyebrow: {
-    color: "#743b40",
-    fontSize: 12,
-    fontWeight: "700",
-    letterSpacing: 2,
-  },
-  title: {
-    marginTop: 14,
-    color: "#243029",
-    fontSize: 38,
-    fontWeight: "700",
-    lineHeight: 44,
-  },
-  body: { marginTop: 16, color: "#5a6e5c", fontSize: 16, lineHeight: 24 },
-  button: {
-    alignSelf: "flex-start",
-    marginTop: 28,
-    borderRadius: 24,
-    backgroundColor: "#b58b4a",
-    paddingHorizontal: 22,
-    paddingVertical: 14,
-    color: "#243029",
-    fontSize: 15,
-    fontWeight: "700",
-  },
+  content: { gap: space.lg },
+  actions: { gap: space.md, marginTop: space.sm },
 });
