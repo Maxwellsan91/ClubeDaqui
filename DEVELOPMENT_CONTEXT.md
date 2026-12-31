@@ -301,6 +301,102 @@ serena memories check
 
 ## Diário
 
+### 2026-12-31 — Notificações e novidades
+
+- App: sino no Início com o número de novidades por ver e ecrã `/notificacoes`. O que
+  já foi visto fica guardado no telemóvel (`lib/announcements.ts`).
+- Painel: `/admin/novidades` para publicar, editar, retirar e ligar a um parceiro.
+- API: `GET /api/announcements` (público) e `/api/admin/announcements` (ADMIN).
+- Migration `20261231120000_announcements.sql` aplicada no Supabase de produção em
+  2026-12-31. A API e o site publicam-se na Vercel ao juntar ao `main`.
+- Testado em local com serviços fictícios e a migration num Postgres em memória.
+- Avisos com a app fechada (push) exigem conta Apple Developer paga; não incluídos.
+
+### 2026-12-31 — Contagem decrescente no código do benefício
+
+- `components/redemption-code.tsx`: "Expira em m:ss" em vez da hora de fim. No fim
+  esconde o código e oferece "Gerar novo código" (os códigos duram 5 minutos e um
+  novo não gasta utilizações).
+- A contagem usa a hora do telemóvel. A app ainda não sabe quando o parceiro valida.
+- Testado com um servidor fictício; falta testar com um parceiro real.
+
+### 2026-12-31 — Filtro "Perto de mim" no Explorar
+
+- Raio de 0 a 15 km (`components/ui/slider.tsx`, sem biblioteca nova), 5 km por
+  defeito, do mais perto para o mais longe. O zero vale 500 m. Combina com os
+  outros filtros. A distância é em linha reta.
+- A distância aparece ao lado do nome, também sem o filtro, se a localização já
+  estiver autorizada. O Explorar não pede a permissão ao abrir.
+- Só 3 dos 45 parceiros têm coordenadas; o ecrã avisa que os restantes não aparecem.
+- `lib/location.ts` junta o pedido de permissão e a localização, usado também no Mapa.
+- O gesto de voltar do iOS deixou de sair dos separadores para o ecrã de boas-vindas;
+  acionava-se ao arrastar o seletor.
+
+### 2026-12-31 — Alterar a palavra-passe na app
+
+- Nova entrada na Conta e ecrã `(conta)/palavra-passe.tsx`. Pede a palavra-passe
+  atual, confirmada com `signInWithPassword` antes de `updateUser`. O site não a pede.
+- Testado contra um servidor de autenticação fictício local: atual errada e
+  alteração com sucesso. Por testar com uma conta real.
+- Falta "Esqueci-me da palavra-passe" na app; o site já tem em `/entrar`.
+
+### 2026-12-31 — Abertura com logótipo e fotografia
+
+- `components/opening.tsx` cobre a app cerca de 2 segundos em cada arranque a frio:
+  fotografia com aproximação lenta, logótipo ao centro e uma linha dourada. O Início
+  carrega os dados por baixo. Com "Reduzir movimento" ligado só há esbatimento
+  (não testado).
+- `lib/opening.ts` avisa quando a abertura acaba; `useGrow` espera por isso, para a
+  animação da poupança não passar despercebida.
+- Antes da abertura vê-se o fundo verde enquanto o React Native arranca: 1 a 2
+  segundos no simulador, por medir no iPhone.
+
+### 2026-12-31 — Abertura da app sem saltos e palavra-passe visível
+
+- O ecrã de abertura desconfigurava-se às vezes. O React Native reutiliza as vistas
+  de imagem, e o logótipo desse ecrã, quando acabava de carregar tarde, aparecia
+  ampliado no lugar da fotografia do ecrã seguinte. `LoadingScreen` deixou de ter
+  imagens: não voltar a pôr lá logótipo ou fotografia com `Image`.
+- Com sessão iniciada, a passagem para o Início deixou de ter transição, porque
+  mostrava os dois ecrãs sobrepostos.
+- O ecrã de lançamento e o fundo nativo passaram de branco para `#243029`. A cor
+  está em três sítios: `theme.ts` (`splash`), `SplashScreen.storyboard` e
+  `AppDelegate.swift`. Um `expo prebuild` pode desfazer os dois últimos.
+- `TextField` com `secureTextEntry` tem um botão para mostrar e ocultar o texto
+  (Entrar e Criar conta). Ao voltar a ocultar e continuar a escrever, o iOS limpa o
+  campo; é o comportamento do sistema.
+- Testado em versão Release nos simuladores, com e sem sessão, claro e escuro.
+
+### 2026-12-30 — App instalada num iPhone físico
+
+- Versão Release instalada num iPhone com a equipa gratuita da Apple. A assinatura
+  expira a 2027-01-06; depois é preciso voltar a instalar.
+- Usa o identificador `pt.clubedaqui.app.teste`, só para testes, para a equipa
+  gratuita não ficar com o `pt.clubedaqui.app`, reservado para a App Store. O
+  projeto Xcode ficou sem alterações; equipa e identificador são dados na compilação.
+- Por confirmar: abertura e utilização no aparelho.
+
+### 2026-12-30 — Ecrã da adesão na app mobile
+
+- `/adesao` mostra o estado, a validade, os dias que faltam, a poupança face ao
+  valor da adesão e o que inclui. Abre a partir da Conta e do Início.
+- Sem adesão ativa, explica o preço (59 €, `lib/membership.ts`) e que se adere no
+  site. Falta o endereço do site e decidir se se pode aderir pela app.
+- A API não devolve o início da adesão nem os pagamentos, por isso não aparecem.
+- Nenhum commit foi feito.
+
+### 2026-12-30 — Mapa da app mobile
+
+- O mapa aparecia vazio no iOS porque pedia o Google Maps, que não está instalado
+  na app. O iOS usa agora o Apple Maps, sem chave; o Android continua com Google.
+- Pins e cartão no nosso design, botão de localização e distância em linha reta
+  (`lib/distance.ts`). A localização só é pedida ao tocar no botão.
+- O Mapa tem a sua própria navegação (`(tabs)/(mapa)`): a ficha abre no separador
+  Mapa e "Voltar" regressa ao mapa. Os grupos partilhados mudaram de nome.
+- Só 3 dos 45 parceiros têm coordenadas; os outros 42 só têm a localidade como
+  morada. Faltam as moradas para os colocar no mapa.
+- Nenhum commit foi feito.
+
 ### 2026-12-30 — Dois pontos no gráfico de poupança
 
 - O gráfico do Início (`components/savings-chart.tsx`) mostra na mesma barra a

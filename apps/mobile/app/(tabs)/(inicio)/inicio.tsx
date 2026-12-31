@@ -3,6 +3,7 @@ import { router, useFocusEffect } from "expo-router";
 import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BenefitGrid, type Benefit } from "../../../components/benefit-grid";
+import { NotificationBell } from "../../../components/notification-bell";
 import { RecordSavings } from "../../../components/record-savings";
 import { SavingsFigure } from "../../../components/savings-figure";
 import { SignIn } from "../../../components/sign-in";
@@ -18,22 +19,20 @@ import {
   Screen,
   Text,
 } from "../../../components/ui";
+import { refreshAnnouncements } from "../../../lib/announcements";
 import { apiFetch } from "../../../lib/api";
 import { useAuth } from "../../../lib/auth";
 import { euros, shortDate } from "../../../lib/format";
+import {
+  membership,
+  membershipPrice,
+  type Summary,
+} from "../../../lib/membership";
 import type { Place } from "../../../lib/place-image";
 import { totalSaved, type Redemption } from "../../../lib/savings";
 import { space, useStyles, useTheme } from "../../../lib/theme";
 import type { Theme } from "../../../lib/theme";
 
-type Summary = {
-  fullName?: string | null;
-  subscriptionStatus: string;
-  validUntil?: string | null;
-  usedBenefits: number;
-  availableBenefits: number;
-  subscriptionPrice?: number | null;
-};
 type Dashboard = {
   summary: Summary;
   redemptions: Redemption[];
@@ -105,13 +104,11 @@ function MemberDashboard() {
 
   const { summary, redemptions, benefits, places } = data;
   const firstName = summary.fullName?.trim().split(/\s+/)[0];
-  const active =
-    summary.subscriptionStatus === "active" &&
-    (!summary.validUntil || new Date(summary.validUntil) > new Date());
+  const { active } = membership(summary);
   const pending = redemptions.filter((item) => !item.financial);
   const recorded = redemptions.filter((item) => item.financial);
   const saved = totalSaved(recorded);
-  const price = summary.subscriptionPrice ?? 59;
+  const price = summary.subscriptionPrice ?? membershipPrice;
 
   return (
     <Screen
@@ -123,6 +120,7 @@ function MemberDashboard() {
           onRefresh={() => {
             setRefreshing(true);
             void load();
+            void refreshAnnouncements();
           }}
         />
       }
@@ -132,18 +130,30 @@ function MemberDashboard() {
         <PhotoBanner
           style={[styles.banner, { paddingTop: insets.top + space.md }]}
         >
-          <Logo onPhoto />
+          <View style={styles.sectionHeader}>
+            <Logo onPhoto />
+            <NotificationBell />
+          </View>
           <View>
             <Text variant="title" color="onInverse">
               Olá, {firstName ?? "membro"}.
             </Text>
-            <Text color="onInverseMuted">
-              {active
-                ? summary.validUntil
-                  ? `Adesão ativa até ${shortDate(summary.validUntil)}`
-                  : "Adesão ativa"
-                : "Sem adesão ativa"}
-            </Text>
+            <Pressable
+              accessibilityHint="Abre a sua adesão"
+              accessibilityRole="button"
+              hitSlop={space.md}
+              onPress={() => router.push("/adesao")}
+              style={styles.membership}
+            >
+              <Text color="onInverseMuted">
+                {active
+                  ? summary.validUntil
+                    ? `Adesão ativa até ${shortDate(summary.validUntil)}`
+                    : "Adesão ativa"
+                  : "Sem adesão ativa"}
+              </Text>
+              <Icon name="forward" color="onInverseMuted" size={12} />
+            </Pressable>
           </View>
         </PhotoBanner>
         <Pressable
@@ -251,6 +261,12 @@ const createStyles = ({ colors }: Theme) =>
       marginHorizontal: -space.xl,
       paddingHorizontal: space.xl,
       paddingBottom: overlap + space.lg,
+    },
+    membership: {
+      alignSelf: "flex-start",
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.sm,
     },
     savings: { marginTop: -overlap },
     savingsCard: { gap: space.xs, padding: space.lg },

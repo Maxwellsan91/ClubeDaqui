@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "expo-router";
+import { Link, useFocusEffect } from "expo-router";
 import {
   FlatList,
   Pressable,
@@ -16,12 +16,20 @@ import {
   Icon,
   Message,
   PlaceImage,
+  Slider,
   Text,
   TextField,
 } from "../../../../components/ui";
 import { apiFetch } from "../../../../lib/api";
 import { benefitStatus, type Schedule } from "../../../../lib/benefit-schedule";
+import {
+  distance,
+  formatDistance,
+  hasLocation,
+  type Point,
+} from "../../../../lib/distance";
 import { useFavorites } from "../../../../lib/favorites";
+import { knownLocation, locate } from "../../../../lib/location";
 import { useNow } from "../../../../lib/use-now";
 import { space, useStyles, useTheme } from "../../../../lib/theme";
 import type { Theme } from "../../../../lib/theme";
@@ -34,11 +42,14 @@ type Place = {
   city: string;
   imageUrl?: string | null;
   priceRange?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
 };
 type Offer = {
   business_id: string;
   businesses: { slug: string } | null;
 };
+const maxRadius = 15;
 const kinds = ["Comer", "Dormir", "Lazer"];
 
 // The list of benefits has no opening hours, so ask for each partner's.
@@ -61,6 +72,15 @@ async function loadOffers() {
   );
 }
 
+// The shortest option still needs to reach the places next door.
+function reach(km: number) {
+  return km || 0.5;
+}
+
+function reachText(km: number) {
+  return km ? `Até ${km} km` : "Até 500 m";
+}
+
 // Ignore case and accents so "agua" also finds "Água".
 function normalize(value: string) {
   return value
@@ -80,6 +100,9 @@ export default function ExploreTab() {
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [onlyOpen, setOnlyOpen] = useState(false);
   const [onlyOffers, setOnlyOffers] = useState(false);
+  const [near, setNear] = useState(false);
+  const [me, setMe] = useState<Point>();
+  const [km, setKm] = useState(5);
   const favorites = useFavorites();
   const now = useNow();
   const insets = useSafeAreaInsets();
@@ -107,9 +130,42 @@ export default function ExploreTab() {
     void load();
   }, [load]);
 
+  // Show distances when the location is already allowed. Read it on every visit,
+  // because the person may have moved.
+  useFocusEffect(
+    useCallback(() => {
+      void knownLocation().then((point) => {
+        if (point) setMe(point);
+      });
+    }, []),
+  );
+
+  async function toggleNear() {
+    if (near) {
+      setNear(false);
+      return;
+    }
+    setNear(true);
+    const point = await locate();
+    if (point) setMe(point);
+    else setNear(false);
+  }
+
+  const distances = useMemo(
+    () =>
+      new Map(
+        me
+          ? places
+              .filter(hasLocation)
+              .map((place) => [place.slug, distance(me, place)] as const)
+          : [],
+      ),
+    [me, places],
+  );
+
   const visible = useMemo(() => {
     const term = normalize(query.trim());
-    return places.filter(
+    const matches = places.filter(
       (place) =>
         (!category || place.category === category) &&
         (!onlyFavorites || favorites.has(place.slug)) &&
@@ -120,6 +176,11 @@ export default function ExploreTab() {
             term,
           )),
     );
+    if (!near || !me) return matches;
+    const far = (place: Place) => distances.get(place.slug) ?? Infinity;
+    return matches
+      .filter((place) => far(place) <= reach(km))
+      .sort((a, b) => far(a) - far(b));
   }, [
     places,
     offers,
@@ -130,24 +191,38 @@ export default function ExploreTab() {
     onlyFavorites,
     onlyOffers,
     onlyOpen,
+    near,
+    me,
+    distances,
+    km,
   ]);
 
-  const filtered = !!category || onlyFavorites || onlyOffers || onlyOpen;
+  const filtered =
+    !!category || onlyFavorites || onlyOffers || onlyOpen || near;
+  const located = places.filter(hasLocation).length;
   const empty =
     onlyFavorites && favorites.size === 0
       ? {
           title: "Ainda sem favoritos",
           body: "Toque no coração de um parceiro para o guardar aqui.",
         }
-      : onlyOpen
+      : near
         ? {
-            title: "Nada disponível agora",
-            body: "Retire este filtro para ver quando pode usar cada benefício.",
+            title: "Nada neste raio",
+            body:
+              km < maxRadius
+                ? "Aumente a distância para ver mais lugares."
+                : "Ainda não há parceiros com localização perto de si.",
           }
-        : {
-            title: "Nenhum lugar encontrado",
-            body: "Experimente outra pesquisa ou categoria.",
-          };
+        : onlyOpen
+          ? {
+              title: "Nada disponível agora",
+              body: "Retire este filtro para ver quando pode usar cada benefício.",
+            }
+          : {
+              title: "Nenhum lugar encontrado",
+              body: "Experimente outra pesquisa ou categoria.",
+            };
   const status =
     failed && places.length > 0
       ? "Não foi possível atualizar a lista."
@@ -183,7 +258,13 @@ export default function ExploreTab() {
             setOnlyFavorites(false);
             setOnlyOffers(false);
             setOnlyOpen(false);
+            setNear(false);
           }}
+        />
+        <Chip
+          title="Perto de mim"
+          selected={near}
+          onPress={() => void toggleNear()}
         />
         <Chip
           title="Favoritos"
@@ -213,7 +294,30 @@ export default function ExploreTab() {
           />
         ))}
       </ScrollView>
-      {loading ? (
+      {near && (
+        <View style={styles.near}>
+          <View style={styles.nearHeader}>
+            <Text variant="label">Distância</Text>
+            <Text variant="label" color="accent">
+              {me ? reachText(km) : "A localizar…"}
+            </Text>
+          </View>
+          <Slider
+            label="Distância"
+            valueText={reachText(km)}
+            max={maxRadius}
+            value={km}
+            onChange={setKm}
+          />
+          {!loading && located < places.length && (
+            <Text variant="small" color="textMuted">
+              {located} de {places.length} parceiros já têm localização. Os
+              restantes não aparecem aqui.
+            </Text>
+          )}
+        </View>
+      )}
+      {loading || (near && !me) ? (
         <PlacesSkeleton />
       ) : (
         <FlatList
@@ -260,7 +364,12 @@ export default function ExploreTab() {
             )
           }
           renderItem={({ item }) => (
-            <PlaceRow place={item} schedule={offers.get(item.slug)} now={now} />
+            <PlaceRow
+              place={item}
+              schedule={offers.get(item.slug)}
+              km={distances.get(item.slug)}
+              now={now}
+            />
           )}
         />
       )}
@@ -274,9 +383,14 @@ function shorten(text: string) {
   return short.charAt(0).toUpperCase() + short.slice(1);
 }
 
-type RowProps = { place: Place; schedule?: Schedule; now: Date };
+type RowProps = {
+  place: Place;
+  schedule?: Schedule;
+  km?: number;
+  now: Date;
+};
 
-function PlaceRow({ place, schedule, now }: RowProps) {
+function PlaceRow({ place, schedule, km, now }: RowProps) {
   const styles = useStyles(createStyles);
   const status = schedule && benefitStatus(schedule, now);
   const color = status && !status.open ? "textMuted" : "accent";
@@ -291,7 +405,16 @@ function PlaceRow({ place, schedule, now }: RowProps) {
             <View style={[styles.row, pressed && styles.pressed]}>
               <PlaceImage place={place} style={styles.thumbnail} />
               <View style={styles.rowText}>
-                <Text variant="subheading">{place.name}</Text>
+                <View style={styles.nameRow}>
+                  <Text variant="subheading" style={styles.rowText}>
+                    {place.name}
+                  </Text>
+                  {km !== undefined && (
+                    <Text variant="small" color="textMuted">
+                      {formatDistance(km)}
+                    </Text>
+                  )}
+                </View>
                 <Text variant="small" color="textMuted">
                   {[place.city, place.priceRange].filter(Boolean).join(" · ")}
                 </Text>
@@ -323,6 +446,8 @@ const createStyles = ({ colors }: Theme) =>
     header: { gap: space.md, paddingHorizontal: space.xl },
     filterBar: { flexGrow: 0, flexShrink: 0, marginTop: space.md },
     filters: { gap: space.sm, paddingHorizontal: space.xl },
+    near: { marginTop: space.md, paddingHorizontal: space.xl },
+    nearHeader: { flexDirection: "row", justifyContent: "space-between" },
     list: { paddingTop: space.lg, paddingBottom: space.xl },
     empty: { paddingHorizontal: space.xl },
     count: { paddingHorizontal: space.xl, paddingBottom: space.sm },
@@ -340,6 +465,7 @@ const createStyles = ({ colors }: Theme) =>
       paddingVertical: space.md,
     },
     rowText: { flex: 1 },
+    nameRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
     thumbnail: { width: 72, height: 72 },
     offer: {
       flexDirection: "row",

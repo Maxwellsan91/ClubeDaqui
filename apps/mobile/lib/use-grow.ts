@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { AccessibilityInfo } from "react-native";
+import { opened } from "./opening";
 
 const duration = 1100;
 
@@ -23,7 +24,8 @@ export function useGrow() {
       }
       AccessibilityInfo.isReduceMotionEnabled()
         .catch(() => false)
-        .then((reduced) => {
+        .then(async (reduced) => {
+          await opened;
           if (stopped) return;
           if (reduced) setGrow(1);
           else run();

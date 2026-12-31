@@ -7,6 +7,7 @@ export const unstable_settings = {
   initialRouteName: "explorar/index",
   inicio: { initialRouteName: "inicio" },
   conta: { initialRouteName: "conta" },
+  mapa: { initialRouteName: "mapa" },
 };
 
 export default function TabStack() {

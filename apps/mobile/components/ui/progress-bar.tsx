@@ -7,9 +7,10 @@ type Props = {
   value: number;
   // How much of the value to draw, from 0 to 1, to animate the bar.
   grow?: number;
+  onDark?: boolean;
 };
 
-export function ProgressBar({ label, value, grow = 1 }: Props) {
+export function ProgressBar({ label, value, grow = 1, onDark = false }: Props) {
   const { colors } = useTheme();
   const total = Math.min(Math.max(value, 0), 1);
   return (
@@ -18,12 +19,18 @@ export function ProgressBar({ label, value, grow = 1 }: Props) {
       accessibilityLabel={label}
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 0, max: 100, now: Math.round(total * 100) }}
-      style={[styles.track, { backgroundColor: colors.surfaceMuted }]}
+      style={[
+        styles.track,
+        { backgroundColor: onDark ? colors.inverseTrack : colors.surfaceMuted },
+      ]}
     >
       <View
         style={[
           styles.fill,
-          { width: `${total * grow * 100}%`, backgroundColor: colors.action },
+          {
+            width: `${total * grow * 100}%`,
+            backgroundColor: onDark ? colors.onInverseAccent : colors.action,
+          },
         ]}
       />
     </View>

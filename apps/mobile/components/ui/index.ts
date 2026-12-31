@@ -10,5 +10,6 @@ export { PhotoBanner } from "./photo-banner";
 export { ProgressBar } from "./progress-bar";
 export { LoadingScreen, Message, Screen } from "./screen";
 export { Skeleton } from "./skeleton";
+export { Slider } from "./slider";
 export { Text } from "./text";
 export { TextField } from "./text-field";

@@ -46,6 +46,12 @@ class AppDelegate: ExpoAppDelegate, ExpoReactNativeFactoryProvider {
 class ReactNativeDelegate: ExpoReactNativeFactoryDelegate {
   // Extension point for config-plugins
 
+  // Same color as the launch screen, so nothing white flashes while the app loads.
+  override func customize(_ rootView: UIView) {
+    super.customize(rootView)
+    rootView.backgroundColor = UIColor(red: 0x24 / 255, green: 0x30 / 255, blue: 0x29 / 255, alpha: 1)
+  }
+
   override func sourceURL(for bridge: RCTBridge) -> URL? {
     // needed to return the correct URL for expo-dev-client.
     bridge.bundleURL ?? bundleURL()

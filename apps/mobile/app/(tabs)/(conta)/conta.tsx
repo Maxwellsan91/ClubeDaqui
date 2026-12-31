@@ -16,19 +16,16 @@ import {
 import { apiFetch } from "../../../lib/api";
 import { useAuth } from "../../../lib/auth";
 import { euros, shortDate } from "../../../lib/format";
+import { membership, type Summary } from "../../../lib/membership";
 import { space, touch, useStyles, type Theme } from "../../../lib/theme";
 
-type Summary = {
-  fullName?: string | null;
-  subscriptionStatus: string;
-  validUntil?: string | null;
-  usedBenefits: number;
-};
 type Data = { summary: Summary; saved: number };
 
 const links: { title: string; icon: IconName; href: Href }[] = [
+  { title: "A minha adesão", icon: "calendar", href: "/adesao" },
   { title: "Utilizações e poupanças", icon: "offer", href: "/poupancas" },
   { title: "Dados pessoais", icon: "person", href: "/dados" },
+  { title: "Alterar palavra-passe", icon: "lock", href: "/palavra-passe" },
 ];
 
 export default function AccountTab() {
@@ -108,11 +105,7 @@ function Account() {
 function MemberCard({ summary, saved }: Data) {
   const styles = useStyles(createStyles);
   const { validUntil, usedBenefits } = summary;
-  const days = validUntil
-    ? Math.ceil((new Date(validUntil).getTime() - Date.now()) / 86_400_000)
-    : undefined;
-  const active =
-    summary.subscriptionStatus === "active" && (days === undefined || days > 0);
+  const { active, daysLeft } = membership(summary);
   return (
     <Card tone="inverse" style={styles.card}>
       <Logo onPhoto />
@@ -134,10 +127,10 @@ function MemberCard({ summary, saved }: Data) {
           label={usedBenefits === 1 ? "Benefício usado" : "Benefícios usados"}
           value={String(usedBenefits)}
         />
-        {active && days !== undefined && (
+        {active && daysLeft !== undefined && (
           <Figure
-            label={days === 1 ? "Dia restante" : "Dias restantes"}
-            value={String(days)}
+            label={daysLeft === 1 ? "Dia restante" : "Dias restantes"}
+            value={String(daysLeft)}
           />
         )}
       </View>

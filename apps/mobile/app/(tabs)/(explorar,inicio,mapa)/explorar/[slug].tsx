@@ -16,6 +16,7 @@ import {
   QuickActions,
   type QuickAction,
 } from "../../../../components/quick-actions";
+import { RedemptionCode } from "../../../../components/redemption-code";
 import { PartnerSkeleton } from "../../../../components/skeletons";
 import {
   BackButton,
@@ -64,7 +65,7 @@ type Reviews = {
   avgRating: number | null;
   totalCount: number;
 };
-type RedemptionCode = { value: string; expiresAt?: string };
+type Code = { value: string; expiresAt?: string };
 
 const redemptionErrors: Record<string, string> = {
   "Active membership required":
@@ -94,7 +95,7 @@ function Partner({ slug }: { slug: string }) {
   const memberId = session?.user.id;
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const [code, setCode] = useState<RedemptionCode>();
+  const [code, setCode] = useState<Code>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [redeeming, setRedeeming] = useState(false);
@@ -319,28 +320,12 @@ function Partner({ slug }: { slug: string }) {
           ]}
         >
           {code ? (
-            <View accessibilityLiveRegion="polite" style={styles.code}>
-              <Text variant="label" color="onInverseAccent">
-                Mostre este código ao parceiro
-              </Text>
-              <Text
-                variant="figure"
-                color="onInverse"
-                accessibilityLabel={`Código ${code.value.split("").join(" ")}`}
-                style={styles.codeValue}
-              >
-                {code.value}
-              </Text>
-              {code.expiresAt && (
-                <Text variant="small" color="onInverseMuted">
-                  Válido até às{" "}
-                  {new Date(code.expiresAt).toLocaleTimeString("pt-PT", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </Text>
-              )}
-            </View>
+            <RedemptionCode
+              key={code.value}
+              {...code}
+              renewing={redeeming}
+              onRenew={() => void redeem()}
+            />
           ) : (
             <Button
               title={session ? "Usar benefício" : "Entrar para usar benefício"}
@@ -380,6 +365,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.xl,
     paddingTop: space.md,
   },
-  code: { alignItems: "center" },
-  codeValue: { letterSpacing: 6 },
 });

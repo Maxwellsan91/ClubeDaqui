@@ -9,8 +9,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { space, useTheme } from "../../lib/theme";
 import { Button } from "./button";
 import { LightStatusBar } from "./light-status-bar";
-import { Logo } from "./logo";
-import { PhotoBanner } from "./photo-banner";
 import { Text } from "./text";
 
 // Scrolling page that clears the notch and keeps fields above the keyboard. The
@@ -39,15 +37,16 @@ export function Screen({
   );
 }
 
-// Shown for a moment while the app opens.
+// Shown for a moment while the app opens. No images here: React Native reuses
+// their views, and one that finishes loading after this screen is gone can show
+// up stretched in place of the next screen's photo.
 export function LoadingScreen() {
   const { colors } = useTheme();
   return (
-    <PhotoBanner style={styles.loading}>
+    <View style={[styles.loading, { backgroundColor: colors.splash }]}>
       <LightStatusBar />
-      <Logo onPhoto />
       <ActivityIndicator color={colors.onInverseAccent} />
-    </PhotoBanner>
+    </View>
   );
 }
 
@@ -87,7 +86,6 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    gap: space.xl,
   },
   message: { alignItems: "center", gap: space.sm, paddingVertical: space.xxl },
   center: { textAlign: "center" },

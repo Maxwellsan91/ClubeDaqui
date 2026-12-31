@@ -5,11 +5,11 @@ import { DMSans_700Bold } from "@expo-google-fonts/dm-sans/700Bold";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { AuthProvider } from "../lib/auth";
+import { Opening } from "../components/opening";
+import { AuthProvider, useAuth } from "../lib/auth";
 import { useTheme } from "../lib/theme";
 
 export default function RootLayout() {
-  const { colors } = useTheme();
   const [loaded, error] = useFonts({
     CormorantGaramond_700Bold,
     DMSans_400Regular,
@@ -21,13 +21,34 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <StatusBar style="auto" />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          animation: "fade",
-          contentStyle: { backgroundColor: colors.background },
+      <RootStack />
+      <Opening />
+    </AuthProvider>
+  );
+}
+
+function RootStack() {
+  const { session } = useAuth();
+  const { colors } = useTheme();
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        animation: "fade",
+        contentStyle: { backgroundColor: colors.background },
+      }}
+    >
+      {/* Members go straight from the opening screen to Início. A fade would
+          show both screens on top of each other. */}
+      <Stack.Screen
+        name="(tabs)"
+        options={{
+          animation: session ? "none" : "fade",
+          // Swiping back would leave the menu for the welcome screen, also when
+          // dragging the distance slider.
+          gestureEnabled: false,
         }}
       />
-    </AuthProvider>
+    </Stack>
   );
 }

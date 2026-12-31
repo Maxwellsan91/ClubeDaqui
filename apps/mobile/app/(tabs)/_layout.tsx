@@ -44,7 +44,7 @@ export default function TabsLayout() {
         options={{ title: "Explorar", tabBarIcon: icons.explorar }}
       />
       <Tabs.Screen
-        name="mapa"
+        name="(mapa)"
         options={{
           title: "Mapa",
           tabBarIcon: icons.mapa,
