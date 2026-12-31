@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { router, useFocusEffect, useSegments } from "expo-router";
-import { RefreshControl, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { SavingsFigure } from "../../../components/savings-figure";
 import { SignIn } from "../../../components/sign-in";
 import { MemberCardSkeleton } from "../../../components/skeletons";
@@ -26,7 +26,7 @@ import {
   type Summary,
 } from "../../../lib/membership";
 import { useGrow } from "../../../lib/use-grow";
-import { space, useStyles, useTheme, type Theme } from "../../../lib/theme";
+import { space, useStyles, type Theme } from "../../../lib/theme";
 
 type Data = { summary: Summary; saved: number };
 
@@ -39,7 +39,6 @@ export default function MembershipScreen() {
 
 function Membership() {
   const inAccount = useSegments().some((segment) => segment === "(conta)");
-  const { colors } = useTheme();
   const styles = useStyles(createStyles);
   const [data, setData] = useState<Data>();
   const [failed, setFailed] = useState(false);
@@ -68,16 +67,11 @@ function Membership() {
   return (
     <Screen
       contentContainerStyle={styles.content}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          tintColor={colors.accent}
-          onRefresh={() => {
-            setRefreshing(true);
-            void load();
-          }}
-        />
-      }
+      refreshing={refreshing}
+      onRefresh={() => {
+        setRefreshing(true);
+        void load();
+      }}
     >
       <View>
         <BackButton

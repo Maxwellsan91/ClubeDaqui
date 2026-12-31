@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { Link, router, useFocusEffect, useSegments } from "expo-router";
-import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { RecordSavings } from "../../../components/record-savings";
 import { SavingsFigure } from "../../../components/savings-figure";
 import { SignIn } from "../../../components/sign-in";
@@ -28,7 +28,7 @@ import {
 } from "../../../lib/savings";
 import type { Place } from "../../../lib/place-image";
 import { useGrow } from "../../../lib/use-grow";
-import { space, useStyles, useTheme, type Theme } from "../../../lib/theme";
+import { space, useStyles, type Theme } from "../../../lib/theme";
 
 type Data = {
   redemptions: Redemption[];
@@ -49,7 +49,6 @@ function Savings() {
   const fallback = inAccount
     ? "/(tabs)/(conta)/conta"
     : "/(tabs)/(inicio)/inicio";
-  const { colors } = useTheme();
   const styles = useStyles(createStyles);
   const [data, setData] = useState<Data>();
   const [failed, setFailed] = useState(false);
@@ -105,16 +104,11 @@ function Savings() {
   return (
     <Screen
       contentContainerStyle={styles.content}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          tintColor={colors.accent}
-          onRefresh={() => {
-            setRefreshing(true);
-            void load();
-          }}
-        />
-      }
+      refreshing={refreshing}
+      onRefresh={() => {
+        setRefreshing(true);
+        void load();
+      }}
     >
       <View>
         <BackButton fallback={fallback} />

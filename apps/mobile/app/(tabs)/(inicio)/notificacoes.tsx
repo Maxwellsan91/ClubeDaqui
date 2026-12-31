@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { router, useFocusEffect } from "expo-router";
-import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { SignIn } from "../../../components/sign-in";
 import {
   BackButton,
@@ -20,7 +20,7 @@ import {
 } from "../../../lib/notifications";
 import { useAuth } from "../../../lib/auth";
 import { shortDate } from "../../../lib/format";
-import { radius, space, useStyles, useTheme } from "../../../lib/theme";
+import { radius, space, useStyles } from "../../../lib/theme";
 import type { Theme } from "../../../lib/theme";
 
 export default function NotificationsScreen() {
@@ -31,7 +31,6 @@ export default function NotificationsScreen() {
 }
 
 function Notifications() {
-  const { colors } = useTheme();
   const { items, failed, seenAt } = useNotifications();
   // What was new on opening keeps its mark until the person leaves.
   const [seenBefore] = useState(seenAt);
@@ -46,19 +45,14 @@ function Notifications() {
   return (
     <Screen
       contentContainerStyle={styles.content}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          tintColor={colors.accent}
-          onRefresh={() => {
-            setRefreshing(true);
-            void refreshNotifications().then(() => {
-              markNotificationsSeen();
-              setRefreshing(false);
-            });
-          }}
-        />
-      }
+      refreshing={refreshing}
+      onRefresh={() => {
+        setRefreshing(true);
+        void refreshNotifications().then(() => {
+          markNotificationsSeen();
+          setRefreshing(false);
+        });
+      }}
     >
       <BackButton fallback="/(tabs)/(inicio)/inicio" />
       <Text variant="title">Notificações</Text>

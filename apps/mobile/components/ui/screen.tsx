@@ -1,5 +1,6 @@
 import {
   ActivityIndicator,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   View,
@@ -12,19 +13,37 @@ import { LightStatusBar } from "./light-status-bar";
 import { Text } from "./text";
 
 // Scrolling page that clears the notch and keeps fields above the keyboard. The
-// menu below it already clears the bottom edge.
+// menu below it already clears the bottom edge. With onRefresh, pulling the page
+// down reloads it.
 export function Screen({
   centered,
+  refreshing = false,
+  onRefresh,
   contentContainerStyle,
   style,
   ...props
-}: ScrollViewProps & { centered?: boolean }) {
+}: ScrollViewProps & {
+  centered?: boolean;
+  refreshing?: boolean;
+  onRefresh?: () => void;
+}) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   return (
     <ScrollView
       automaticallyAdjustKeyboardInsets
       keyboardShouldPersistTaps="handled"
+      refreshControl={
+        onRefresh && (
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={colors.accent}
+            // Without this the spinner hides behind the notch.
+            progressViewOffset={insets.top}
+          />
+        )
+      }
       {...props}
       contentContainerStyle={[
         styles.content,

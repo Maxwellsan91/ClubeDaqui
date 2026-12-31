@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { router } from "expo-router";
-import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BenefitGrid, type Benefit } from "../../../components/benefit-grid";
 import { NotificationBell } from "../../../components/notification-bell";
@@ -30,7 +30,7 @@ import {
 } from "../../../lib/membership";
 import type { Place } from "../../../lib/place-image";
 import { totalSaved, type Redemption } from "../../../lib/savings";
-import { space, useStyles, useTheme } from "../../../lib/theme";
+import { space, useStyles } from "../../../lib/theme";
 import type { Theme } from "../../../lib/theme";
 import { useRefresh } from "../../../lib/use-refresh";
 
@@ -48,7 +48,6 @@ export default function MemberHomeScreen() {
 }
 
 function MemberDashboard() {
-  const { colors } = useTheme();
   const styles = useStyles(createStyles);
   const insets = useSafeAreaInsets();
   const [data, setData] = useState<Dashboard>();
@@ -110,17 +109,12 @@ function MemberDashboard() {
   return (
     <Screen
       contentContainerStyle={styles.content}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          tintColor={colors.accent}
-          onRefresh={() => {
-            setRefreshing(true);
-            void load();
-            void refreshNotifications();
-          }}
-        />
-      }
+      refreshing={refreshing}
+      onRefresh={() => {
+        setRefreshing(true);
+        void load();
+        void refreshNotifications();
+      }}
     >
       <LightStatusBar />
       <View>

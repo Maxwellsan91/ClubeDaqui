@@ -39,6 +39,7 @@ function Account() {
   const styles = useStyles(createStyles);
   const [data, setData] = useState<Data>();
   const [failed, setFailed] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const load = useCallback(async () => {
     try {
       const [summary, savings] = await Promise.all([
@@ -49,6 +50,8 @@ function Account() {
       setFailed(false);
     } catch {
       setFailed(true);
+    } finally {
+      setRefreshing(false);
     }
   }, []);
   // Reload on every visit, so changes made on other screens show up here.
@@ -59,10 +62,22 @@ function Account() {
   );
 
   return (
-    <Screen contentContainerStyle={styles.content}>
+    <Screen
+      contentContainerStyle={styles.content}
+      refreshing={refreshing}
+      onRefresh={() => {
+        setRefreshing(true);
+        void load();
+      }}
+    >
       <View>
         <Text variant="title">A sua conta</Text>
         <Text color="textMuted">{session?.user.email}</Text>
+        {failed && data && (
+          <Text variant="small" color="accent">
+            Não foi possível atualizar. Puxe para baixo para tentar novamente.
+          </Text>
+        )}
       </View>
       {data ? (
         <MemberCard {...data} />

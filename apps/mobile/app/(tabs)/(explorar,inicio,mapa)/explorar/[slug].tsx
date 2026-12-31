@@ -103,6 +103,7 @@ function Partner({ slug }: { slug: string }) {
   // Times the member used this benefit in the current membership.
   const [uses, setUses] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   useEffect(() => {
     if (!slug) return;
     apiFetch<{ data?: Detail }>(`/api/businesses/${encodeURIComponent(slug)}`)
@@ -127,13 +128,17 @@ function Partner({ slug }: { slug: string }) {
         setBenefit(benefits.data?.[0]);
         setReviews(published);
         setLoyalty(program?.data ?? undefined);
+        setFailed(false);
       })
       .catch((error: unknown) => {
         if (!(error instanceof ApiError && error.status === 404)) {
           setFailed(true);
         }
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        setLoading(false);
+        setRefreshing(false);
+      });
   }, [slug, attempt, memberId]);
   const benefitId = benefit?.id;
   useFocusEffect(
@@ -164,10 +169,11 @@ function Partner({ slug }: { slug: string }) {
       return () => {
         active = false;
       };
-    }, [benefitId, memberId]),
+      // The attempt changes when the person pulls the page down.
+    }, [benefitId, memberId, attempt]),
   );
   if (loading) return <PartnerSkeleton />;
-  if (failed)
+  if (failed && !detail)
     return (
       <Screen centered>
         <Message
@@ -260,7 +266,14 @@ function Partner({ slug }: { slug: string }) {
   return (
     <View style={[styles.page, { backgroundColor: colors.background }]}>
       <LightStatusBar />
-      <Screen contentContainerStyle={styles.content}>
+      <Screen
+        contentContainerStyle={styles.content}
+        refreshing={refreshing}
+        onRefresh={() => {
+          setRefreshing(true);
+          setAttempt((value) => value + 1);
+        }}
+      >
         <View
           style={[
             styles.banner,
@@ -307,6 +320,11 @@ function Partner({ slug }: { slug: string }) {
             )}
           </View>
         </View>
+        {failed && (
+          <Text variant="small" color="accent">
+            Não foi possível atualizar. Puxe para baixo para tentar novamente.
+          </Text>
+        )}
         <Text>
           {detail.description ?? "Descubra este parceiro do Clube Daqui."}
         </Text>
