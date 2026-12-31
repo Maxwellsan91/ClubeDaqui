@@ -12,6 +12,7 @@ import { PartnerRedemptionsModule } from "./modules/partners/partner-redemptions
 import { AdminModule } from "./modules/admin/admin.module.js";
 import { PaymentsModule } from "./modules/payments/payments.module.js";
 import { InvoicingModule } from "./modules/invoicing/invoicing.module.js";
+import { AnnouncementsModule } from "./modules/announcements/announcements.module.js";
 import { LoyaltyModule } from "./modules/loyalty/loyalty.module.js";
 
 @Module({
@@ -32,6 +33,7 @@ import { LoyaltyModule } from "./modules/loyalty/loyalty.module.js";
     InvoicingModule,
     PaymentsModule,
     LoyaltyModule,
+    AnnouncementsModule,
   ],
 })
 export class AppModule {}
