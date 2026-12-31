@@ -301,6 +301,19 @@ serena memories check
 
 ## Diário
 
+### 2026-12-31 — Ecrã de feedback depois da validação
+
+- Com o código no ecrã, a app pergunta a cada 3 segundos se o parceiro o confirmou,
+  como o site. Depois da confirmação abre `/utilizacao/<id>`.
+- Esse ecrã pede o total da fatura, o valor pago, a avaliação e o comentário. A app
+  calcula o desconto e envia-o à API. As estrelas são obrigatórias; o comentário é
+  opcional. "Registar poupança" e "Avaliar visita" abrem todos este ecrã. O aviso no sino abre o mesmo ecrã.
+- Se a avaliação falhar, a poupança já guardada não volta a ser pedida.
+- Sem utilizações disponíveis, o botão fica inativo: "Benefício já utilizado". Conta
+  as utilizações da adesão atual, por isso serve para qualquer limite.
+- Não precisou de alterações na API nem na base de dados.
+- Testado com dados fictícios; falta uma validação real por um parceiro.
+
 ### 2026-12-31 — Aviso de benefício utilizado
 
 - O sino junta às novidades as visitas validadas nos últimos 30 dias, a partir de

@@ -102,11 +102,7 @@ function Item({ item, unseen }: { item: Notification; unseen: boolean }) {
   function open() {
     if (!action) return;
     if ("partner" in action) router.push(`/explorar/${action.partner}`);
-    else
-      router.push({
-        pathname: "/poupancas",
-        params: { registar: action.visit },
-      });
+    else router.push(`/utilizacao/${action.visit}`);
   }
   return (
     <Pressable

@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { supabase } from "../lib/supabase";
 import { space } from "../lib/theme";
 import { Button, Text } from "./ui";
 
@@ -19,15 +20,59 @@ function useSecondsLeft(expiresAt?: string) {
   return seconds;
 }
 
+// Asks every few seconds whether the partner confirmed the code. Goes on for a
+// moment after the end, for a code confirmed in its last seconds.
+function useRedeemed(id: string, expired: boolean, onRedeemed: () => void) {
+  const latest = useRef(onRedeemed);
+  useEffect(() => {
+    latest.current = onRedeemed;
+  }, [onRedeemed]);
+  useEffect(() => {
+    let active = true;
+    let checksLeft = expired ? 4 : Infinity;
+    const check = () => {
+      checksLeft -= 1;
+      if (checksLeft <= 0) clearInterval(timer);
+      void supabase
+        .from("redemptions")
+        .select("status")
+        .eq("id", id)
+        .maybeSingle<{ status: string }>()
+        .then(({ data }) => {
+          if (!active || data?.status !== "redeemed") return;
+          active = false;
+          clearInterval(timer);
+          latest.current();
+        });
+    };
+    const timer = setInterval(check, 3000);
+    check();
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [id, expired]);
+}
+
 type Props = {
+  id: string;
   value: string;
   expiresAt?: string;
   renewing: boolean;
   onRenew: () => void;
+  onRedeemed: () => void;
 };
 
-export function RedemptionCode({ value, expiresAt, renewing, onRenew }: Props) {
+export function RedemptionCode({
+  id,
+  value,
+  expiresAt,
+  renewing,
+  onRenew,
+  onRedeemed,
+}: Props) {
   const seconds = useSecondsLeft(expiresAt);
+  useRedeemed(id, seconds === 0, onRedeemed);
   if (seconds === 0)
     return (
       <View style={styles.expired}>
@@ -36,7 +81,7 @@ export function RedemptionCode({ value, expiresAt, renewing, onRenew }: Props) {
             O código expirou
           </Text>
           <Text variant="small" color="onInverseMuted" style={styles.center}>
-            Se o parceiro já o validou, não precisa de outro.
+            O parceiro não o confirmou a tempo.
           </Text>
         </View>
         <Button

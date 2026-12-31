@@ -185,11 +185,7 @@ function MemberDashboard() {
             </Text>
           </View>
           {pending.map((item) => (
-            <RecordSavings
-              key={item.id}
-              redemption={item}
-              onSaved={() => void load()}
-            />
+            <RecordSavings key={item.id} redemption={item} />
           ))}
         </View>
       )}

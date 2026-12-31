@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { router, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Alert, Image, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -34,6 +34,7 @@ import { ApiError, apiFetch } from "../../../../lib/api";
 import { useAuth } from "../../../../lib/auth";
 import { shortDate } from "../../../../lib/format";
 import { placeImage } from "../../../../lib/place-image";
+import { supabase } from "../../../../lib/supabase";
 import { space, useTheme } from "../../../../lib/theme";
 
 const explore = "/(tabs)/(explorar)/explorar";
@@ -65,8 +66,9 @@ type Reviews = {
   avgRating: number | null;
   totalCount: number;
 };
-type Code = { value: string; expiresAt?: string };
+type Code = { id: string; value: string; expiresAt?: string };
 
+const limitReached = "Benefit usage limit reached for this membership cycle";
 const redemptionErrors: Record<string, string> = {
   "Active membership required":
     "Precisa de uma adesão ativa ao Clube para usar este benefício.",
@@ -76,8 +78,7 @@ const redemptionErrors: Record<string, string> = {
   "Benefit not available today": "Este benefício não está disponível hoje.",
   "Benefit not available at this time":
     "Este benefício não está disponível a esta hora.",
-  "Benefit usage limit reached for this membership cycle":
-    "Já atingiu o limite de utilizações deste benefício.",
+  [limitReached]: "Já atingiu o limite de utilizações deste benefício.",
 };
 
 export default function BusinessDetailScreen() {
@@ -99,6 +100,8 @@ function Partner({ slug }: { slug: string }) {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [redeeming, setRedeeming] = useState(false);
+  // Times the member used this benefit in the current membership.
+  const [uses, setUses] = useState(0);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     if (!slug) return;
@@ -132,6 +135,37 @@ function Partner({ slug }: { slug: string }) {
       })
       .finally(() => setLoading(false));
   }, [slug, attempt, memberId]);
+  const benefitId = benefit?.id;
+  useFocusEffect(
+    useCallback(() => {
+      if (!benefitId || !memberId) {
+        setUses(0);
+        return;
+      }
+      let active = true;
+      // The same membership the API counts from. If this fails, the API still
+      // refuses a use over the limit.
+      const now = new Date().toISOString();
+      void supabase
+        .from("memberships")
+        .select("redemptions(id)")
+        .eq("profile_id", memberId)
+        .eq("status", "active")
+        .lte("starts_at", now)
+        .gt("ends_at", now)
+        .eq("redemptions.benefit_id", benefitId)
+        .eq("redemptions.status", "redeemed")
+        .order("ends_at", { ascending: false })
+        .limit(1)
+        .returns<{ redemptions: { id: string }[] }[]>()
+        .then(({ data }) => {
+          if (active && data) setUses(data[0]?.redemptions.length ?? 0);
+        });
+      return () => {
+        active = false;
+      };
+    }, [benefitId, memberId]),
+  );
   if (loading) return <PartnerSkeleton />;
   if (failed)
     return (
@@ -179,6 +213,8 @@ function Partner({ slug }: { slug: string }) {
   if (detail.website && /^https?:/.test(detail.website))
     actions.push({ title: "Site", icon: "website", url: detail.website });
   const locationId = detail.businessLocationId;
+  const limit = benefit?.cycleLimit ?? Infinity;
+  const usedUp = uses >= limit;
   async function redeem() {
     if (!benefit || !locationId) return;
     if (!session) {
@@ -188,7 +224,11 @@ function Partner({ slug }: { slug: string }) {
     setRedeeming(true);
     try {
       const result = await apiFetch<{
-        data?: { manual_code?: string; expires_at?: string };
+        data?: {
+          redemption_id?: string;
+          manual_code?: string;
+          expires_at?: string;
+        };
       }>("/api/me/redemptions/attempt", {
         method: "POST",
         body: JSON.stringify({
@@ -196,13 +236,16 @@ function Partner({ slug }: { slug: string }) {
           business_location_id: locationId,
         }),
       });
-      if (!result.data?.manual_code) throw new Error("Missing code");
+      if (!result.data?.manual_code || !result.data.redemption_id)
+        throw new Error("Missing code");
       setCode({
+        id: result.data.redemption_id,
         value: result.data.manual_code,
         expiresAt: result.data.expires_at,
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
+      if (message === limitReached) setUses(limit);
       Alert.alert(
         "Não foi possível usar o benefício",
         error instanceof ApiError && error.status === 401
@@ -325,7 +368,14 @@ function Partner({ slug }: { slug: string }) {
               {...code}
               renewing={redeeming}
               onRenew={() => void redeem()}
+              onRedeemed={() => {
+                setCode(undefined);
+                setUses((count) => count + 1);
+                router.push(`/utilizacao/${code.id}`);
+              }}
             />
+          ) : usedUp ? (
+            <Button title="Benefício já utilizado" disabled />
           ) : (
             <Button
               title={session ? "Usar benefício" : "Entrar para usar benefício"}

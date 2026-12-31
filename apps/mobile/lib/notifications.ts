@@ -78,9 +78,11 @@ function fromVisit(visit: Redemption): Notification {
       ? `${visit.businessName}: ${visit.benefitTitle}. Poupou ${euros(visit.financial.discountAmount)}.`
       : `${visit.businessName}: ${visit.benefitTitle}. Registe quanto poupou.`,
     date: visit.redeemedAt,
-    action: visit.financial
-      ? undefined
-      : { label: "Registar poupança", visit: visit.id },
+    action: !visit.financial
+      ? { label: "Registar poupança", visit: visit.id }
+      : !visit.hasReview
+        ? { label: "Avaliar visita", visit: visit.id }
+        : undefined,
   };
 }
 

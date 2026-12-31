@@ -1,13 +1,7 @@
 import { useCallback, useState } from "react";
-import {
-  Link,
-  useFocusEffect,
-  useLocalSearchParams,
-  useSegments,
-} from "expo-router";
+import { Link, router, useFocusEffect, useSegments } from "expo-router";
 import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { RecordSavings } from "../../../components/record-savings";
-import { ReviewVisit } from "../../../components/review-visit";
 import { SavingsFigure } from "../../../components/savings-figure";
 import { SignIn } from "../../../components/sign-in";
 import { SavingsSkeleton } from "../../../components/skeletons";
@@ -51,8 +45,6 @@ export default function SavingsScreen() {
 }
 
 function Savings() {
-  // The visit to record, when the person comes from its notification.
-  const { registar } = useLocalSearchParams<{ registar?: string }>();
   const inAccount = useSegments().some((segment) => segment === "(conta)");
   const fallback = inAccount
     ? "/(tabs)/(conta)/conta"
@@ -62,7 +54,6 @@ function Savings() {
   const [data, setData] = useState<Data>();
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [reviewing, setReviewing] = useState<string>();
 
   const load = useCallback(async () => {
     try {
@@ -169,12 +160,7 @@ function Savings() {
         <View style={styles.section}>
           <Text variant="heading">Quanto poupou?</Text>
           {pending.map((item) => (
-            <RecordSavings
-              startOpen={item.id === registar}
-              key={item.id}
-              redemption={item}
-              onSaved={() => void load()}
-            />
+            <RecordSavings key={item.id} redemption={item} />
           ))}
         </View>
       )}
@@ -230,20 +216,12 @@ function Savings() {
                       Visita avaliada
                     </Text>
                   </View>
-                ) : reviewing === item.id ? (
-                  <ReviewVisit
-                    redemptionId={item.id}
-                    onSaved={() => {
-                      setReviewing(undefined);
-                      void load();
-                    }}
-                  />
                 ) : (
                   <View style={styles.reviewAction}>
                     <Button
                       title="Avaliar visita"
                       variant="secondary"
-                      onPress={() => setReviewing(item.id)}
+                      onPress={() => router.push(`/utilizacao/${item.id}`)}
                     />
                   </View>
                 )}
