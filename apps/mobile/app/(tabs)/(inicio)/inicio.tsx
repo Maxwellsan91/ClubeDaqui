@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { router, useFocusEffect } from "expo-router";
+import { router } from "expo-router";
 import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BenefitGrid, type Benefit } from "../../../components/benefit-grid";
@@ -19,7 +19,7 @@ import {
   Screen,
   Text,
 } from "../../../components/ui";
-import { refreshAnnouncements } from "../../../lib/announcements";
+import { refreshNotifications } from "../../../lib/notifications";
 import { apiFetch } from "../../../lib/api";
 import { useAuth } from "../../../lib/auth";
 import { euros, shortDate } from "../../../lib/format";
@@ -32,6 +32,7 @@ import type { Place } from "../../../lib/place-image";
 import { totalSaved, type Redemption } from "../../../lib/savings";
 import { space, useStyles, useTheme } from "../../../lib/theme";
 import type { Theme } from "../../../lib/theme";
+import { useRefresh } from "../../../lib/use-refresh";
 
 type Dashboard = {
   summary: Summary;
@@ -77,12 +78,8 @@ function MemberDashboard() {
     }
   }, []);
 
-  // Reload on every visit, so a benefit used elsewhere shows up here.
-  useFocusEffect(
-    useCallback(() => {
-      void load();
-    }, [load]),
-  );
+  // So a benefit used meanwhile shows up here.
+  useRefresh(load);
 
   if (!data && !failed) return <HomeSkeleton />;
   if (!data)
@@ -120,7 +117,7 @@ function MemberDashboard() {
           onRefresh={() => {
             setRefreshing(true);
             void load();
-            void refreshAnnouncements();
+            void refreshNotifications();
           }}
         />
       }

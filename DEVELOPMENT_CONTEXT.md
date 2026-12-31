@@ -301,6 +301,16 @@ serena memories check
 
 ## Diário
 
+### 2026-12-31 — Aviso de benefício utilizado
+
+- O sino junta às novidades as visitas validadas nos últimos 30 dias, a partir de
+  `/api/me/redemptions`. Não precisou de alterações na API nem na base de dados.
+- Tocar no aviso abre o registo da poupança dessa visita; depois mostra o valor.
+- Início e sino atualizam ao voltar à app (`lib/use-refresh.ts`).
+- `lib/announcements.ts` passou a `lib/notifications.ts`. A lista limpa-se ao terminar
+  sessão.
+- Testado com dados fictícios; falta uma validação real por um parceiro.
+
 ### 2026-12-31 — Notificações e novidades
 
 - App: sino no Início com o número de novidades por ver e ecrã `/notificacoes`. O que

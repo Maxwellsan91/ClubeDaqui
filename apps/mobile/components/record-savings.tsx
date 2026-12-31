@@ -13,10 +13,15 @@ type Props = {
     redeemedAt: string;
   };
   onSaved: () => void;
+  startOpen?: boolean;
 };
 
-export function RecordSavings({ redemption, onSaved }: Props) {
-  const [open, setOpen] = useState(false);
+export function RecordSavings({
+  redemption,
+  onSaved,
+  startOpen = false,
+}: Props) {
+  const [open, setOpen] = useState(startOpen);
   const [total, setTotal] = useState("");
   const [discount, setDiscount] = useState("");
   const [saving, setSaving] = useState(false);

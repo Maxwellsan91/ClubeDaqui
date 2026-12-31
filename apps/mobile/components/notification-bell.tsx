@@ -1,29 +1,20 @@
-import { useCallback } from "react";
-import { router, useFocusEffect } from "expo-router";
-import { AppState, Pressable, StyleSheet, View } from "react-native";
+import { router } from "expo-router";
+import { Pressable, StyleSheet, View } from "react-native";
 import {
   isNew,
-  refreshAnnouncements,
-  useAnnouncements,
-} from "../lib/announcements";
+  refreshNotifications,
+  useNotifications,
+} from "../lib/notifications";
 import { radius, touch, useStyles, type Theme } from "../lib/theme";
+import { useRefresh } from "../lib/use-refresh";
 import { Icon, Text } from "./ui";
 
 export function NotificationBell() {
   const styles = useStyles(createStyles);
-  const { items = [], seenAt } = useAnnouncements();
+  const { items = [], seenAt } = useNotifications();
   const count = items.filter((item) => isNew(item, seenAt)).length;
 
-  // On every visit, and when the person comes back to the app.
-  useFocusEffect(
-    useCallback(() => {
-      void refreshAnnouncements();
-      const listener = AppState.addEventListener("change", (status) => {
-        if (status === "active") void refreshAnnouncements();
-      });
-      return () => listener.remove();
-    }, []),
-  );
+  useRefresh(refreshNotifications);
 
   return (
     <Pressable

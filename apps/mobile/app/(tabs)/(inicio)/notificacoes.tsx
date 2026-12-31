@@ -13,11 +13,11 @@ import {
 } from "../../../components/ui";
 import {
   isNew,
-  markAnnouncementsSeen,
-  refreshAnnouncements,
-  useAnnouncements,
-  type Announcement,
-} from "../../../lib/announcements";
+  markNotificationsSeen,
+  refreshNotifications,
+  useNotifications,
+  type Notification,
+} from "../../../lib/notifications";
 import { useAuth } from "../../../lib/auth";
 import { shortDate } from "../../../lib/format";
 import { radius, space, useStyles, useTheme } from "../../../lib/theme";
@@ -32,14 +32,14 @@ export default function NotificationsScreen() {
 
 function Notifications() {
   const { colors } = useTheme();
-  const { items, failed, seenAt } = useAnnouncements();
+  const { items, failed, seenAt } = useNotifications();
   // What was new on opening keeps its mark until the person leaves.
   const [seenBefore] = useState(seenAt);
   const [refreshing, setRefreshing] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
-      void refreshAnnouncements().then(markAnnouncementsSeen);
+      void refreshNotifications().then(markNotificationsSeen);
     }, []),
   );
 
@@ -52,8 +52,8 @@ function Notifications() {
           tintColor={colors.accent}
           onRefresh={() => {
             setRefreshing(true);
-            void refreshAnnouncements().then(() => {
-              markAnnouncementsSeen();
+            void refreshNotifications().then(() => {
+              markNotificationsSeen();
               setRefreshing(false);
             });
           }}
@@ -72,8 +72,8 @@ function Notifications() {
       ))}
       {items?.length === 0 && (
         <Message
-          title="Sem novidades"
-          body="Quando houver novidades do Clube, aparecem aqui."
+          title="Sem notificações"
+          body="As novidades do Clube e os benefícios que usar aparecem aqui."
         />
       )}
       {!items &&
@@ -84,7 +84,7 @@ function Notifications() {
             action={{
               title: "Tentar novamente",
               onPress: () =>
-                void refreshAnnouncements().then(markAnnouncementsSeen),
+                void refreshNotifications().then(markNotificationsSeen),
             }}
           />
         ) : (
@@ -96,27 +96,36 @@ function Notifications() {
   );
 }
 
-function Item({ item, unseen }: { item: Announcement; unseen: boolean }) {
+function Item({ item, unseen }: { item: Notification; unseen: boolean }) {
   const styles = useStyles(createStyles);
-  const { business } = item;
+  const { action } = item;
+  function open() {
+    if (!action) return;
+    if ("partner" in action) router.push(`/explorar/${action.partner}`);
+    else
+      router.push({
+        pathname: "/poupancas",
+        params: { registar: action.visit },
+      });
+  }
   return (
     <Pressable
       accessible
-      accessibilityRole={business ? "button" : undefined}
-      disabled={!business}
-      onPress={() => business && router.push(`/explorar/${business.slug}`)}
+      accessibilityRole={action ? "button" : undefined}
+      disabled={!action}
+      onPress={open}
       style={[styles.item, unseen && styles.unseen]}
     >
       <Text variant="small" color="textMuted">
         {unseen ? "Nova · " : ""}
-        {shortDate(item.publishedAt)}
+        {shortDate(item.date)}
       </Text>
       <Text variant="subheading">{item.title}</Text>
       <Text>{item.body}</Text>
-      {business && (
+      {action && (
         <View style={styles.link}>
           <Text variant="label" color="accent">
-            Ver {business.name}
+            {action.label}
           </Text>
           <Icon name="forward" color="accent" size={12} />
         </View>

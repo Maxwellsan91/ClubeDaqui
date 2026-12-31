@@ -1,5 +1,10 @@
 import { useCallback, useState } from "react";
-import { Link, useFocusEffect, useSegments } from "expo-router";
+import {
+  Link,
+  useFocusEffect,
+  useLocalSearchParams,
+  useSegments,
+} from "expo-router";
 import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { RecordSavings } from "../../../components/record-savings";
 import { ReviewVisit } from "../../../components/review-visit";
@@ -46,6 +51,8 @@ export default function SavingsScreen() {
 }
 
 function Savings() {
+  // The visit to record, when the person comes from its notification.
+  const { registar } = useLocalSearchParams<{ registar?: string }>();
   const inAccount = useSegments().some((segment) => segment === "(conta)");
   const fallback = inAccount
     ? "/(tabs)/(conta)/conta"
@@ -163,6 +170,7 @@ function Savings() {
           <Text variant="heading">Quanto poupou?</Text>
           {pending.map((item) => (
             <RecordSavings
+              startOpen={item.id === registar}
               key={item.id}
               redemption={item}
               onSaved={() => void load()}
