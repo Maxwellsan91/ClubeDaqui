@@ -1,8 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { FormEvent, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 import type { SavingsCategory, SavingsRecord } from "@/types/member";
+import { StarRating } from "./star-rating";
 
 export function RecordSavingsForm({
   onSaved,
@@ -18,12 +19,34 @@ export function RecordSavingsForm({
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [rating, setRating] = useState(0);
+
+  // 409 means it was already saved, here or in the app.
+  async function post(path: string, body: object) {
+    const { data } = await createClient().auth.getSession();
+    const token = data.session?.access_token;
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+    if (!token || !apiUrl) throw new Error("sem sessão");
+    const response = await fetch(
+      `${apiUrl}/api/me/redemptions/${redemptionId}/${path}`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(body),
+      },
+    );
+    if (!response.ok && response.status !== 409) throw new Error("api error");
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const total = Number(form.get("total_bill_amount"));
     const discount = Number(form.get("discount_amount"));
+    const comment = String(form.get("comment") ?? "").trim();
 
     if (
       !Number.isFinite(total) ||
@@ -38,32 +61,19 @@ export function RecordSavingsForm({
       return;
     }
 
+    if (rating === 0) {
+      setError("Falta a avaliação. Escolha de 1 a 5 estrelas.");
+      return;
+    }
+
     setError("");
     setSaving(true);
     try {
-      const { data } = await (
-        await import("@/lib/supabase/client")
-      )
-        .createClient()
-        .auth.getSession();
-      const token = data.session?.access_token;
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-      if (!token || !apiUrl) throw new Error("sem sessão");
-      const response = await fetch(
-        `${apiUrl}/api/me/redemptions/${redemptionId}/financials`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            total_bill_amount: total,
-            discount_amount: discount,
-          }),
-        },
-      );
-      if (!response.ok) throw new Error("api error");
+      await post("financials", {
+        total_bill_amount: total,
+        discount_amount: discount,
+      });
+      await post("review", { rating, comment: comment || undefined });
     } catch {
       setError("Não foi possível guardar. Tente novamente.");
       setSaving(false);
@@ -95,22 +105,15 @@ export function RecordSavingsForm({
             ✓
           </span>
           <div>
-            <p className="font-semibold text-olive-900">Poupança registada.</p>
+            <p className="font-semibold text-olive-900">
+              Obrigado pela avaliação!
+            </p>
             <p className="mt-1 text-sm leading-6 text-olive-700">
               A sua economia em{" "}
               <span className="font-semibold">{businessName}</span> ficou
-              guardada. Agora partilhe a sua experiência — a sua avaliação ajuda
-              outros membros a escolher melhor.
+              guardada. A avaliação fica visível depois de ser aprovada.
             </p>
           </div>
-        </div>
-        <div className="mt-5">
-          <Link
-            href={`/explorar/${businessSlug}#avaliar`}
-            className="bg-wine-700 hover:bg-wine-800 inline-flex min-h-[44px] items-center rounded-full px-6 py-2.5 text-sm font-semibold text-white transition"
-          >
-            Avaliar {businessName} →
-          </Link>
         </div>
       </div>
     );
@@ -174,6 +177,18 @@ export function RecordSavingsForm({
           </div>
         </div>
       </div>
+      <p className="mt-5 text-sm font-semibold text-olive-900">
+        Como foi a visita?
+      </p>
+      <StarRating value={rating} onChange={setRating} />
+      <textarea
+        name="comment"
+        aria-label="Comentário (opcional)"
+        placeholder="Partilhe a sua experiência (opcional)"
+        maxLength={2000}
+        rows={2}
+        className="focus:border-wine-700 mt-2 w-full resize-none rounded-xl border border-olive-900/12 bg-white px-4 py-3 text-sm text-olive-900 placeholder:text-olive-700/40 focus:outline-none"
+      />
       {error && (
         <p role="alert" className="text-wine-700 mt-3 text-sm">
           {error}
@@ -184,7 +199,7 @@ export function RecordSavingsForm({
         disabled={saving}
         className="mt-5 inline-flex min-h-[44px] items-center rounded-full bg-olive-900 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-olive-900/90 disabled:opacity-60"
       >
-        {saving ? "A guardar…" : "Guardar poupança"}
+        {saving ? "A guardar…" : "Enviar"}
       </button>
     </form>
   );

@@ -6,6 +6,7 @@ import { RedeemBenefitButton } from "@/components/redeem-benefit-button";
 import { BusinessLoyaltyBlock } from "@/components/loyalty/business-loyalty-block";
 import { StickyRedeemBar } from "@/components/sticky-redeem-bar";
 import { ExploreGoogleMap } from "@/components/explore-google-map";
+import { isBenefitUsedUp } from "@/lib/benefit-uses";
 import { createClient } from "@/lib/supabase/server";
 
 const DAYS_PT = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
@@ -48,6 +49,7 @@ type Benefit = {
   terms: string;
   rules?: string[];
   validDays?: number[];
+  cycleLimit?: number;
   schedule?: DayHours[]; // replaces old hours[]
   hours?: { label: string; time: string }[]; // legacy compat
 };
@@ -229,14 +231,11 @@ export default async function BusinessPage({
       </main>
     );
 
-  // Benefício principal já utilizado neste ciclo de adesão? (troca o CTA para Selos Daqui)
-  let benefitUsed = false;
-  if (user && benefit?.id) {
-    const { data: usedData } = await supabase.rpc("get_member_benefit_used", {
-      p_benefit_id: benefit.id,
-    });
-    benefitUsed = usedData === true;
-  }
+  // Sem utilizações disponíveis nesta adesão? (troca o CTA para Selos Daqui)
+  const benefitUsed =
+    user && benefit?.id
+      ? await isBenefitUsedUp(user.id, benefit.id, benefit.cycleLimit ?? 1)
+      : false;
 
   const backLink = (
     <Link
@@ -1015,6 +1014,7 @@ export default async function BusinessPage({
         businessName={business.name}
         businessSlug={slug}
         isAuthenticated={isAuthenticated}
+        benefitUsed={benefitUsed}
       />
     </main>
   );

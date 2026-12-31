@@ -2,6 +2,7 @@
 
 import { useState, FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { StarRating } from "./star-rating";
 
 interface ReviewFormProps {
   redemptionId: string;
@@ -15,7 +16,6 @@ export default function ReviewForm({
   onDone,
 }: ReviewFormProps) {
   const [rating, setRating] = useState(0);
-  const [hovered, setHovered] = useState(0);
   const [comment, setComment] = useState("");
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">(
     "idle",
@@ -92,24 +92,7 @@ export default function ReviewForm({
       <p className="text-sm font-medium text-olive-700">
         A sua avaliação de <span className="font-semibold">{businessName}</span>
       </p>
-      <div className="flex gap-1">
-        {[1, 2, 3, 4, 5].map((star) => {
-          const filled = (hovered || rating) >= star;
-          return (
-            <button
-              key={star}
-              type="button"
-              aria-label={`${star} estrela${star !== 1 ? "s" : ""}`}
-              className={`min-h-[44px] min-w-[44px] text-3xl leading-none transition-colors ${filled ? "text-gold-500" : "text-olive-900/20"}`}
-              onMouseEnter={() => setHovered(star)}
-              onMouseLeave={() => setHovered(0)}
-              onClick={() => setRating(star)}
-            >
-              ★
-            </button>
-          );
-        })}
-      </div>
+      <StarRating value={rating} onChange={setRating} />
       <textarea
         value={comment}
         onChange={(e) => setComment(e.target.value)}

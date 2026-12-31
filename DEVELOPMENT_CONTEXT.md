@@ -301,6 +301,22 @@ serena memories check
 
 ## Diário
 
+### 2026-12-31 — App: puxar para atualizar
+
+- A página do parceiro e a Conta também atualizam ao puxar para baixo. Sem
+  ligação, mantêm os dados no ecrã e mostram um aviso.
+- O gesto está agora no componente `Screen` (`refreshing` e `onRefresh`). O
+  círculo ficava escondido atrás da Dynamic Island em todos os ecrãs; já se vê.
+- O Mapa não tem o gesto, porque arrastar move o mapa.
+
+### 2026-12-31 — Site com as regras da app
+
+- A página do parceiro só passa a "Acumular selos" quando se esgotam as utilizações
+  da adesão (`apps/web/src/lib/benefit-uses.ts`); antes bloqueava logo na primeira.
+- O registo da poupança pede também as estrelas, obrigatórias, e um comentário
+  opcional. A barra móvel, o computador e a Conta usam o mesmo formulário.
+- Testado no Mac com dados fictícios, sem uma validação real de um parceiro.
+
 ### 2026-12-31 — Ecrã de feedback depois da validação
 
 - Com o código no ecrã, a app pergunta a cada 3 segundos se o parceiro o confirmou,

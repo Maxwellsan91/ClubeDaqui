@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { RecordSavingsForm } from "./record-savings-form";
 
 const CODE_TTL = 5 * 60;
 
@@ -42,8 +44,7 @@ function CountdownTimer({
   );
 }
 
-type Phase =
-  "idle" | "loading" | "code" | "confirmed" | "saving" | "saved" | "error";
+type Phase = "idle" | "loading" | "code" | "confirmed" | "saved" | "error";
 
 export function StickyRedeemBar({
   benefitId,
@@ -51,27 +52,21 @@ export function StickyRedeemBar({
   businessName,
   businessSlug,
   isAuthenticated = true,
+  benefitUsed = false,
 }: {
   benefitId?: string;
   businessLocationId?: string;
   businessName: string;
   businessSlug: string;
   isAuthenticated?: boolean;
+  benefitUsed?: boolean;
 }) {
+  const router = useRouter();
   const [phase, setPhase] = useState<Phase>("idle");
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState<string>();
   const [redemptionId, setRedemptionId] = useState<string>();
   const [errorMessage, setErrorMessage] = useState<string>();
-  const [totalBill, setTotalBill] = useState("");
-  const [discount, setDiscount] = useState("");
-  const [formError, setFormError] = useState<string>();
-  const [benefitUsed, setBenefitUsed] = useState(false);
-  const [reviewRating, setReviewRating] = useState(0);
-  const [reviewHovered, setReviewHovered] = useState(0);
-  const [reviewComment, setReviewComment] = useState("");
-  const [reviewSubmitting, setReviewSubmitting] = useState(false);
-  const [reviewDone, setReviewDone] = useState(false);
 
   const sheetRef = useRef<HTMLDivElement>(null);
 
@@ -111,21 +106,6 @@ export function StickyRedeemBar({
     })();
   }, [businessSlug, resolvedBenefitId, resolvedLocationId, isAuthenticated]);
 
-  // Check if this benefit was already used in the current membership cycle
-  useEffect(() => {
-    if (!isAuthenticated || !resolvedBenefitId) return;
-    void (async () => {
-      try {
-        const { data } = await createClient().rpc("get_member_benefit_used", {
-          p_benefit_id: resolvedBenefitId,
-        });
-        if (data === true) setBenefitUsed(true);
-      } catch {
-        /* silent */
-      }
-    })();
-  }, [isAuthenticated, resolvedBenefitId]);
-
   // Poll for partner confirmation
   useEffect(() => {
     if (phase !== "code" || !redemptionId) return;
@@ -137,8 +117,11 @@ export function StickyRedeemBar({
           .eq("id", redemptionId)
           .single();
         const s = (data as { status?: string } | null)?.status;
-        if (s === "redeemed") setPhase("confirmed");
-        else if (s === "expired") {
+        if (s === "redeemed") {
+          setPhase("confirmed");
+          // Atualiza as utilizações que restam.
+          router.refresh();
+        } else if (s === "expired") {
           setErrorMessage(
             "O código expirou sem ser confirmado pelo parceiro. Pode gerar um novo.",
           );
@@ -149,7 +132,7 @@ export function StickyRedeemBar({
       }
     }, 3000);
     return () => clearInterval(id);
-  }, [phase, redemptionId]);
+  }, [phase, redemptionId, router]);
 
   // Backdrop click — closes only in safe phases, with delay to avoid accidental close on open
   useEffect(() => {
@@ -205,14 +188,7 @@ export function StickyRedeemBar({
     setOpen(true);
     setCode(undefined);
     setRedemptionId(undefined);
-    setTotalBill("");
-    setDiscount("");
-    setFormError(undefined);
     setErrorMessage(undefined);
-    setReviewRating(0);
-    setReviewHovered(0);
-    setReviewComment("");
-    setReviewDone(false);
 
     if (!resolvedBenefitId || !resolvedLocationId) {
       await new Promise((r) => setTimeout(r, 800));
@@ -254,83 +230,6 @@ export function StickyRedeemBar({
         translateError(err instanceof Error ? err.message : undefined),
       );
       setPhase("error");
-    }
-  }
-
-  async function saveFinancials() {
-    const total = parseFloat(totalBill.replace(",", "."));
-    const disc = parseFloat(discount.replace(",", "."));
-    if (!totalBill || isNaN(total) || total <= 0) {
-      setFormError("Introduza o valor total da fatura.");
-      return;
-    }
-    if (discount === "" || isNaN(disc) || disc < 0 || disc > total) {
-      setFormError(
-        "Introduza o valor do desconto (entre 0 € e o total da fatura).",
-      );
-      return;
-    }
-    setFormError(undefined);
-    setPhase("saving");
-    try {
-      const { data: session } = await createClient().auth.getSession();
-      const token = session.session?.access_token;
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-      if (!token || !apiUrl) throw new Error();
-      const res = await fetch(
-        `${apiUrl}/api/me/redemptions/${redemptionId}/financials`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            total_bill_amount: total,
-            discount_amount: disc,
-          }),
-        },
-      );
-      if (!res.ok) {
-        const json = (await res.json()) as { message?: string };
-        throw new Error(json.message);
-      }
-      setBenefitUsed(true);
-      setPhase("saved");
-    } catch (err) {
-      setFormError(
-        err instanceof Error
-          ? err.message
-          : "Não foi possível guardar. Tente novamente.",
-      );
-      setPhase("confirmed");
-    }
-  }
-
-  async function submitReview() {
-    if (!redemptionId || reviewRating === 0) return;
-    setReviewSubmitting(true);
-    try {
-      const { data: session } = await createClient().auth.getSession();
-      const token = session.session?.access_token;
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-      if (!token || !apiUrl) throw new Error();
-      await fetch(`${apiUrl}/api/me/redemptions/${redemptionId}/review`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          rating: reviewRating,
-          comment: reviewComment.trim() || undefined,
-        }),
-      });
-      setReviewDone(true);
-    } catch {
-      /* silent — review is optional */
-    } finally {
-      setReviewSubmitting(false);
     }
   }
 
@@ -380,7 +279,7 @@ export function StickyRedeemBar({
           {/* Handle + close button — inner wrapper is relative */}
           <div className="relative flex justify-center pt-3 pb-1">
             <div className="h-1 w-10 rounded-full bg-olive-900/15" />
-            {phase !== "confirmed" && phase !== "saving" && (
+            {phase !== "confirmed" && (
               <button
                 type="button"
                 aria-label="Fechar"
@@ -498,169 +397,41 @@ export function StickyRedeemBar({
               </div>
             )}
 
-            {(phase === "confirmed" || phase === "saving") && (
+            {(phase === "confirmed" || phase === "saved") && redemptionId && (
               <div className="space-y-4">
-                <div className="flex items-center gap-2 rounded-xl bg-olive-700/10 px-3 py-2.5">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-olive-700 text-xs text-white">
-                    ✓
-                  </span>
-                  <div>
-                    <p className="text-sm font-bold text-olive-900">
-                      Código confirmado pelo parceiro!
-                    </p>
-                    <p className="text-xs text-olive-500">
-                      Registe agora os valores da sua visita.
-                    </p>
-                  </div>
-                </div>
-                <div className="space-y-3">
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold text-olive-900">
-                      Valor total da fatura (€){" "}
-                      <span className="text-wine-700">*</span>
-                    </label>
-                    <input
-                      type="number"
-                      inputMode="decimal"
-                      min="0"
-                      step="0.01"
-                      value={totalBill}
-                      onChange={(e) => {
-                        setTotalBill(e.target.value);
-                        setFormError(undefined);
-                      }}
-                      placeholder="0,00"
-                      className="w-full rounded-xl border border-olive-900/15 px-3.5 py-2.5 text-sm text-olive-900 outline-none focus:border-olive-700"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold text-olive-900">
-                      Valor do desconto obtido (€){" "}
-                      <span className="text-wine-700">*</span>
-                    </label>
-                    <input
-                      type="number"
-                      inputMode="decimal"
-                      min="0"
-                      step="0.01"
-                      value={discount}
-                      onChange={(e) => {
-                        setDiscount(e.target.value);
-                        setFormError(undefined);
-                      }}
-                      placeholder="0,00"
-                      className="w-full rounded-xl border border-olive-900/15 px-3.5 py-2.5 text-sm text-olive-900 outline-none focus:border-olive-700"
-                    />
-                  </div>
-                </div>
-                {formError && (
-                  <p className="text-wine-700 text-xs">{formError}</p>
-                )}
-                <button
-                  onClick={() => void saveFinancials()}
-                  disabled={phase === "saving"}
-                  className="w-full rounded-xl bg-olive-900 py-3 text-sm font-semibold text-white disabled:opacity-60"
-                >
-                  {phase === "saving" ? "A guardar…" : "Guardar poupança"}
-                </button>
-                <p className="text-center text-[11px] text-olive-400">
-                  Esta informação é necessária para acompanhar as suas
-                  economias.
-                </p>
-              </div>
-            )}
-
-            {phase === "saved" && (
-              <div className="py-4">
-                <div className="flex items-center gap-3 rounded-xl bg-olive-700/10 px-4 py-3">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-olive-700 text-white">
-                    <svg
-                      className="h-4 w-4"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.5"
-                      aria-hidden="true"
-                    >
-                      <polyline points="20 6 9 17 4 12" />
-                    </svg>
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-olive-900">
-                      Poupança registada!
-                    </p>
-                    <p className="text-xs text-olive-600">
-                      Poupou{" "}
-                      <span className="font-semibold">
-                        {parseFloat(discount.replace(",", ".")).toFixed(2)} €
-                      </span>{" "}
-                      nesta visita.
-                    </p>
-                  </div>
-                </div>
-
-                {!reviewDone && (
-                  <div className="mt-4 space-y-2">
-                    <p className="text-sm font-semibold text-olive-900">
-                      Como foi a visita?
-                    </p>
-                    <p className="text-xs text-olive-500">
-                      A sua opinião ajuda outros membros. Opcional.
-                    </p>
-                    <div className="flex gap-0.5">
-                      {[1, 2, 3, 4, 5].map((star) => {
-                        const filled = (reviewHovered || reviewRating) >= star;
-                        return (
-                          <button
-                            key={star}
-                            type="button"
-                            aria-label={`${star} estrela${star !== 1 ? "s" : ""}`}
-                            onMouseEnter={() => setReviewHovered(star)}
-                            onMouseLeave={() => setReviewHovered(0)}
-                            onClick={() => setReviewRating(star)}
-                            className={`min-h-[44px] min-w-[44px] text-3xl leading-none transition-colors ${filled ? "text-gold-500" : "text-olive-900/15"}`}
-                          >
-                            ★
-                          </button>
-                        );
-                      })}
+                {phase === "confirmed" && (
+                  <div className="flex items-center gap-2 rounded-xl bg-olive-700/10 px-3 py-2.5">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-olive-700 text-xs text-white">
+                      ✓
+                    </span>
+                    <div>
+                      <p className="text-sm font-bold text-olive-900">
+                        Código confirmado pelo parceiro!
+                      </p>
+                      <p className="text-xs text-olive-500">
+                        Registe agora os valores e avalie a sua visita.
+                      </p>
                     </div>
-                    {reviewRating > 0 && (
-                      <div className="space-y-2">
-                        <textarea
-                          value={reviewComment}
-                          onChange={(e) => setReviewComment(e.target.value)}
-                          placeholder="Partilhe a sua experiência (opcional)"
-                          rows={2}
-                          className="bg-cream-50 w-full resize-none rounded-xl border border-olive-900/15 px-3.5 py-2.5 text-sm text-olive-900 outline-none placeholder:text-olive-400 focus:border-olive-700"
-                        />
-                        <button
-                          onClick={() => void submitReview()}
-                          disabled={reviewSubmitting}
-                          className="w-full rounded-xl border border-olive-900/15 py-2.5 text-sm font-semibold text-olive-700 transition hover:bg-olive-900/5 disabled:opacity-50"
-                        >
-                          {reviewSubmitting ? "A guardar…" : "Enviar avaliação"}
-                        </button>
-                      </div>
-                    )}
                   </div>
                 )}
-
-                {reviewDone && (
-                  <p className="mt-3 text-center text-xs text-olive-500">
-                    Obrigado pela avaliação!
-                  </p>
+                <RecordSavingsForm
+                  redemptionId={redemptionId}
+                  businessName={businessName}
+                  businessSlug={businessSlug}
+                  onSaved={() => setPhase("saved")}
+                />
+                {phase === "saved" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(false);
+                      setPhase("idle");
+                    }}
+                    className="w-full text-center text-sm font-semibold text-olive-700 underline"
+                  >
+                    Fechar
+                  </button>
                 )}
-
-                <button
-                  onClick={() => {
-                    setOpen(false);
-                    setPhase("idle");
-                  }}
-                  className="mt-4 w-full text-center text-sm font-semibold text-olive-700 underline"
-                >
-                  Fechar
-                </button>
               </div>
             )}
           </div>
@@ -690,7 +461,7 @@ export function StickyRedeemBar({
                   .getElementById("selos-daqui")
                   ?.scrollIntoView({ behavior: "smooth", block: "start" })
               }
-              className="bg-olive-900 hover:bg-olive-900/90 flex-none rounded-full px-6 py-3 text-sm font-semibold text-white transition"
+              className="flex-none rounded-full bg-olive-900 px-6 py-3 text-sm font-semibold text-white transition hover:bg-olive-900/90"
             >
               Acumular selos
             </button>
@@ -699,14 +470,11 @@ export function StickyRedeemBar({
               type="button"
               onClick={() => void redeem()}
               disabled={
-                phase === "loading" ||
-                phase === "code" ||
-                phase === "confirmed" ||
-                phase === "saving"
+                phase === "loading" || phase === "code" || phase === "confirmed"
               }
               className="bg-gold-500 hover:bg-gold-500/90 flex-none rounded-full px-6 py-3 text-sm font-semibold text-olive-900 transition disabled:opacity-60"
             >
-              {phase === "code" || phase === "confirmed" || phase === "saving"
+              {phase === "code" || phase === "confirmed"
                 ? "Em curso…"
                 : "Usar benefício"}
             </button>
