@@ -308,6 +308,8 @@ serena memories check
 - O gesto está agora no componente `Screen` (`refreshing` e `onRefresh`). O
   círculo ficava escondido atrás da Dynamic Island em todos os ecrãs; já se vê.
 - O Mapa não tem o gesto, porque arrastar move o mapa.
+- O círculo é do dourado do logótipo (`#cd882d`). O iOS escurece a cor que recebe,
+  por isso o valor em `theme.ts` (`refresh`) é mais claro.
 
 ### 2026-12-31 — Site com as regras da app
 

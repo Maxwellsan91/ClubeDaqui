@@ -38,7 +38,7 @@ export function Screen({
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={colors.accent}
+            tintColor={colors.refresh}
             // Without this the spinner hides behind the notch.
             progressViewOffset={insets.top}
           />

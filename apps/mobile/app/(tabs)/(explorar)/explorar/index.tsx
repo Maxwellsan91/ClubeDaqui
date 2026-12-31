@@ -330,7 +330,7 @@ export default function ExploreTab() {
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
-              tintColor={colors.accent}
+              tintColor={colors.refresh}
               onRefresh={() => {
                 setRefreshing(true);
                 void load();

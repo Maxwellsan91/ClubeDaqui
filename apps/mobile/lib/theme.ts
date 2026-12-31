@@ -23,6 +23,9 @@ const light = {
   // Opening screen, the same in both appearances. Matches the color in
   // SplashScreen.storyboard and AppDelegate.swift, so nothing flashes.
   splash: "#243029",
+  // Pull-to-refresh spinner. iOS darkens this tint, and it shows as #cd882d, the
+  // gold of "Daqui" in the logo.
+  refresh: "#e5ba6b",
 };
 type Colors = typeof light;
 const dark: Colors = {
@@ -41,6 +44,7 @@ const dark: Colors = {
   onInverseAccent: "#d5b16e",
   inverseTrack: "#4a5f50",
   splash: "#243029",
+  refresh: "#e5ba6b",
 };
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 40 } as const;
